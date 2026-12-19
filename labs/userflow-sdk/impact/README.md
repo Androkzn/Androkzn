@@ -12,6 +12,17 @@ Two phones open the same team screen, where an onboarding guide should invite th
 
 Observed in Chrome 159 on macOS and in Safari on the iOS 27.2 simulator.
 
+## Check your browser
+
+Below the phones, [`check.html`](check.html) asks the browser it runs in whether a retry of a failed module script reaches the network. It loads a probe script three times at the same URL, then with a new URL per retry. The first request in each series gets a 503. A request counts as sent only when the service worker receives it.
+
+| Browser | Same URL | New URL per retry |
+| --- | --- | --- |
+| Safari on the iOS 27.2 simulator | 1 request in 3 attempts, never loads | loads on the 2nd request |
+| Chrome 159, macOS | loads on the 2nd request | loads on the 2nd request |
+
+Open [the check](https://androkzn.github.io/Androkzn/impact/#check) on any device to add a row.
+
 ## What is real
 
 - [`vendor/loader.js`](vendor/loader.js) is the pinned Userflow.js 2.14.0 loader and [`vendor/adapter.js`](vendor/adapter.js) is the proposed adapter, with types stripped by [`build.mjs`](build.mjs). Run `node build.mjs` after changing either source.

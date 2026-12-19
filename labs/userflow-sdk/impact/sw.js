@@ -1,4 +1,4 @@
-// Simulated CDN for the SDK script. The first request for each run URL fails with HTTP 503,
+// Simulated CDN for the SDK script (cdn/userflow.js) and the browser check (cdn/probe.js). The first request for each run URL fails with HTTP 503,
 // later requests for that script, including retry URLs, return the local stand-in runtime. Nothing goes to Userflow.
 const FAIL_DELAY_MS = 350
 const OK_DELAY_MS = 200
@@ -22,7 +22,8 @@ async function tell(clientId, message) {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
-  if (!url.pathname.endsWith('/cdn/userflow.js')) return
+  const probe = url.pathname.endsWith('/cdn/probe.js')
+  if (!probe && !url.pathname.endsWith('/cdn/userflow.js')) return
   event.respondWith(
     (async () => {
       const key = scriptKey(url)
@@ -32,13 +33,16 @@ self.addEventListener('fetch', (event) => {
       const headers = {'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store'}
       if (count === 1) {
         await wait(FAIL_DELAY_MS)
-        tell(event.clientId, {request: count, status: 503})
+        tell(event.clientId, {request: count, status: 503, url: url.href})
         return new Response('/* simulated CDN failure */', {status: 503, headers})
       }
-      const body = await fetch(new URL('standin.js', self.registration.scope), {cache: 'no-store'})
+      // The browser check only needs a script that loads; the demo gets the stand-in runtime.
+      const body = probe
+        ? '/* probe ok */'
+        : await (await fetch(new URL('standin.js', self.registration.scope), {cache: 'no-store'})).text()
       await wait(OK_DELAY_MS)
-      tell(event.clientId, {request: count, status: 200})
-      return new Response(await body.text(), {status: 200, headers})
+      tell(event.clientId, {request: count, status: 200, url: url.href})
+      return new Response(body, {status: 200, headers})
     })()
   )
 })

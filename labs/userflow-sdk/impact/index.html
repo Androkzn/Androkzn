@@ -33,6 +33,22 @@
   ol.log li span { flex: 0 0 48px; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); text-align: right; }
   ol.log li.bad { color: var(--bad); }
   ol.log li.good { color: var(--good); font-weight: 600; }
+  .check { margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .check h2 { font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .check .what { min-height: 0; max-width: 720px; }
+  .table { overflow-x: auto; }
+  .check table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .check th, .check td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .check th { color: var(--muted); font-weight: 600; font-size: 12px; }
+  .check td.yes { color: var(--good); font-weight: 600; }
+  .check td.no { color: var(--bad); font-weight: 600; }
+  .check code { font-size: 12px; }
+  .check tr.series td { padding-top: 12px; font-weight: 600; color: var(--ink); white-space: normal; border-bottom: 0; }
+  @media (max-width: 640px) { .check table { font-size: 12px; } .check th, .check td { padding: 6px 5px; } .check code { font-size: 11px; } }
+  .verdict { margin: 12px 0 0; padding: 12px 14px; border-radius: 10px; font-weight: 600; display: none; }
+  .verdict.bad { display: block; background: var(--bad-bg); color: var(--bad); }
+  .verdict.good { display: block; background: var(--good-bg); color: var(--good); }
+  .verdict.neutral { display: block; background: var(--neutral-bg); color: var(--ink); }
   .honest { margin-top: 30px; padding: 14px 16px; border-radius: 12px; background: var(--neutral-bg); font-size: 13px; color: var(--muted); }
   .honest b { color: var(--ink); }
   .links { margin-top: 14px; font-size: 14px; }
@@ -65,6 +81,17 @@
       <ol class="log"></ol>
     </section>
   </div>
+  <section class="check" id="check">
+    <h2>Check your browser</h2>
+    <p class="what">Does a retry of a module script that already failed reach the network? Three attempts at the same URL, as the shipped loader makes them, then a new URL per retry, as the reference PR does. The first request in each series fails with 503. Only requests that reach the simulated CDN count.</p>
+    <div class="bar"><button class="replay" id="runCheck" type="button" disabled>Run check</button><span class="note" id="checkNote">Starts after the demo.</span></div>
+    <div class="table"><table>
+      <thead><tr><th>Try</th><th>Script URL</th><th>Request sent</th><th>Result</th></tr></thead>
+      <tbody id="checkRows"></tbody>
+    </table></div>
+    <p class="verdict" id="verdict"></p>
+    <iframe id="checkFrame" title="Browser check" hidden></iframe>
+  </section>
   <div class="honest">
     <b>What is real and what is simulated.</b> Both phones run the public Userflow.js 2.14.0 loader, unmodified, and the right phone adds the exact <code>telemetry.ts</code> from the reference PR. A service worker in this page plays the CDN: the first request for the SDK script returns a real HTTP 503, later requests succeed. The card is a <b>local stand-in</b> for a Userflow guide, drawn once identification completes. No request goes to Userflow, and this page does not show how often such failures happen in production.
   </div>
@@ -128,7 +155,65 @@
       c.clock.textContent = (m.t / 1000).toFixed(2) + 's'
       if (m.outcome === 'shown') setPill(c, 'Guide shown at ' + (m.t / 1000).toFixed(2) + 's', 'good')
       else setPill(c, 'Guide never shown', 'bad')
-      if (Object.values(cols).every((x) => x.done)) { replay.disabled = false; clearInterval(ticking) }
+      if (Object.values(cols).every((x) => x.done)) {
+        replay.disabled = false; clearInterval(ticking)
+        if (!checkStarted) runCheck()
+      }
+    }
+  })
+
+  // Browser check: runs once after the first demo, then on demand.
+  const checkRows = document.getElementById('checkRows')
+  const checkNote = document.getElementById('checkNote')
+  const verdict = document.getElementById('verdict')
+  const runBtn = document.getElementById('runCheck')
+  const browser = (() => {
+    const ua = navigator.userAgent
+    const ios = /iPhone|iPad|iPod/.test(ua) ? ' on iOS' : ''
+    const m = ua.match(/(Edg|OPR|CriOS|FxiOS|Firefox|Chrome)\/(\d+)/) || (ua.match(/Version\/(\d+)/) && ['', 'Safari', ua.match(/Version\/(\d+)/)[1]])
+    const names = {Edg: 'Edge', OPR: 'Opera', CriOS: 'Chrome', FxiOS: 'Firefox', Firefox: 'Firefox', Chrome: 'Chrome', Safari: 'Safari'}
+    return m ? names[m[1]] + ' ' + m[2] + ios : 'This browser'
+  })()
+  let checkStarted = false, checkRun = ''
+  function runCheck() {
+    checkStarted = true
+    checkRun = 'c' + Math.random().toString(36).slice(2, 10)
+    checkRows.innerHTML = ''; verdict.className = 'verdict'; verdict.textContent = ''
+    runBtn.disabled = true
+    checkNote.textContent = 'Checking ' + browser + '…'
+    document.getElementById('checkFrame').src = 'check.html?run=' + checkRun
+    const mine = checkRun
+    setTimeout(() => {
+      if (checkRun !== mine || !runBtn.disabled) return
+      runBtn.disabled = false
+      verdict.className = 'verdict neutral'
+      verdict.textContent = 'The check did not finish. Reload the page and run it again.'
+    }, 15000)
+  }
+  runBtn.onclick = runCheck
+  addEventListener('message', (e) => {
+    const m = e.data
+    if (e.origin !== location.origin || !m || !m.check || m.run !== checkRun) return
+    if (m.type === 'row') {
+      const tr = document.createElement('tr')
+      if (m.attempt === 1) { const h = document.createElement('tr'); h.className = 'series'; h.innerHTML = '<td colspan="4"></td>'; h.firstChild.textContent = m.label === 'Same URL' ? 'Same URL each time · as the shipped loader retries' : 'New URL per retry · as the reference PR retries'; checkRows.append(h) }
+      const cells = [m.attempt, null, m.reached ? 'Yes' : 'No', m.outcome === 'loaded' ? 'Loaded' : 'Failed']
+      cells.forEach((v, i) => {
+        const td = document.createElement('td')
+        if (i === 1) { const c = document.createElement('code'); c.textContent = '…' + m.url.replace(/run=[^&]+/, '').replace('?&', '?').replace(/\?$/, ''); td.append(c) }
+        else td.textContent = v
+        if (i === 2) td.className = m.reached ? 'yes' : 'no'
+        if (i === 3) td.className = m.outcome === 'loaded' ? 'yes' : 'no'
+        tr.append(td)
+      })
+      checkRows.append(tr)
+    }
+    if (m.type === 'done') {
+      runBtn.disabled = false
+      checkNote.textContent = browser + ' · ' + new Date().toLocaleTimeString()
+      if (!m.sameOk && m.freshOk) { verdict.className = 'verdict bad'; verdict.textContent = browser + ': a same-URL retry never reached the network. Without a new URL, the shipped loader cannot recover on this page.' }
+      else if (m.sameOk && m.freshOk) { verdict.className = 'verdict good'; verdict.textContent = browser + ': a same-URL retry reached the network and recovered. A new URL per retry also works.' }
+      else { verdict.className = 'verdict neutral'; verdict.textContent = browser + ': unexpected result. Same URL ' + (m.sameOk ? 'recovered' : 'did not recover') + ', new URL ' + (m.freshOk ? 'recovered' : 'did not recover') + '.' }
     }
   })
 
@@ -137,7 +222,12 @@
   if (!('serviceWorker' in navigator)) {
     note.textContent = 'This browser blocks service workers here, so the CDN cannot be simulated. Open the page over HTTPS.'
   } else {
-    navigator.serviceWorker.register('sw.js?v=2', {updateViaCache: 'none'}).then(() => navigator.serviceWorker.ready).then(start, (err) => {
+    // Wait for this version of the worker: a visitor may still have an older one active.
+    const worker = 'sw.js?v=3', want = new URL(worker, location.href).href
+    navigator.serviceWorker.register(worker, {updateViaCache: 'none'}).then(async (reg) => {
+      for (let i = 0; i < 100 && reg.active?.scriptURL !== want; i++) await new Promise((r) => setTimeout(r, 50))
+      if (reg.active?.scriptURL !== want) throw new Error('the page needs a reload')
+    }).then(start, (err) => {
       note.textContent = 'Could not start the simulated CDN: ' + err.message
     })
   }

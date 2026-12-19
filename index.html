@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Userflow SDK recovery · Andrei Tekhtelev</title>
+<meta name="description" content="An interactive study of SDK recovery using the public Userflow.js loader. Compare two retry schedules under the same simulated outage.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://androkzn.github.io/Androkzn/">
+<meta property="og:title" content="Userflow SDK · Recovering from a failed script load">
+<meta property="og:description" content="Test two retry schedules on the invite screen and review the proposed TypeScript integration and tests.">
+<meta property="og:image" content="https://androkzn.github.io/Androkzn/Userflow-Preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Simulated SDK readiness after a 750 ms outage. Short waits lead at 1.1 seconds and longer waits lead at 2 seconds.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://androkzn.github.io/Androkzn/Userflow-Preview.png">
+<link rel="icon" href="andrei.jpg">
+<link rel="stylesheet" href="lab.css?v=5">
+<script defer src="engine.js?v=5"></script><script defer src="app.js?v=5"></script>
+</head>
+<body>
+<main>
+<header>
+<strong><img class="portrait" width="44" height="44" src="andrei.jpg" alt="">Andrei Tekhtelev</strong>
+<div class="review-links">
+<a class="git" aria-label="View on GitHub" href="https://github.com/Androkzn/Androkzn/tree/main/labs/userflow-sdk" target="_blank" rel="noopener"><svg aria-hidden="true" fill="currentColor" xmlns="http://www.w3.org/2000/svg" width="21" height="21" viewBox="0 0 16 16"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg><span>View on GitHub</span></a>
+<a class="pr" href="https://github.com/Androkzn/Androkzn/pull/1" target="_blank" rel="noopener">Review proposed changes</a>
+</div>
+</header>
+<div class="eyebrow">Userflow SDK &nbsp; / &nbsp; Userflow.js 2.14.0 &nbsp; / &nbsp; Independent study</div>
+<h1>Will help arrive in time?</h1>
+<p class="lead">A new user wants to invite a teammate. The guide script fails to load, and the public loader waits for another call. Can a retry help before the user leaves?</p>
+<noscript><p>This experiment needs JavaScript. <a href="https://github.com/Androkzn/Androkzn/tree/main/labs/userflow-sdk">Read the saved results on GitHub</a>.</p><style>article,nav,.impact{display:none}</style></noscript>
+<nav aria-label="Experiment"><button data-mode="recovery" aria-pressed="true">Recovery</button><button data-mode="pressure" aria-pressed="false">Queue pressure</button><button data-mode="waves" aria-pressed="false">Retry waves</button></nav>
+<article>
+<div class="row control"><h2 id="title">Two proposed schedules, three attempts each</h2>
+<label id="outage">Simulated outage <select id="ms" aria-label="Simulated outage"><option value="0">None</option><option value="250">250 ms</option><option value="500">500 ms</option><option value="750" selected>750 ms</option><option value="1000">1 second</option><option value="1500">1.5 seconds</option><option value="2000">2 seconds</option></select></label></div>
+<div id="panel" aria-busy="true"><p class="loading">Comparing two schedules across 1,000 simulated sessions each…</p></div>
+<div class="row actions" id="actions"><div class="receipt" role="status" aria-atomic="true"><div id="status">Waiting for the experiment to start…</div><div id="detail">If the demo does not start, reload this page or <a href="https://github.com/Androkzn/Androkzn/tree/main/labs/userflow-sdk">read the saved results</a>.</div></div><button id="run" disabled>Running…</button></div>
+</article>
+<section id="impact" hidden class="impact" aria-label="What this could mean">
+<div><span class="eyebrow">User impact</span>
+<h2 id="userTitle">Will the guide reach the user?</h2>
+<p id="userImpact">A guide that appears after the invite screen closes misses its chance to help.</p></div>
+<div><span class="eyebrow">Business impact</span>
+<h2 id="bizTitle">Do more users send an invitation?</h2>
+<p id="bizImpact">Measure invitations sent per eligible visit. Count visits in the host app so failed loads stay in the denominator. The simulation alone cannot establish conversion lift.</p></div></section>
+<details><summary>How would I test this in the first two weeks?</summary>
+<p><strong>Week one.</strong> Review the <a href="https://github.com/Androkzn/Androkzn/pull/1/files" target="_blank" rel="noopener">proposed TypeScript integration and regression tests</a>. Compare a quiet page, a burst of events and a blocked script. Keep the SDK defaults unchanged.</p>
+<p><strong>Week two.</strong> In staging, use a real guide and check that it becomes visible before the user leaves the invite screen. Test the current integration and the proposed retry under the same conditions. Check duplicate events and interaction latency.</p>
+<p>Before a rollout, estimate how often eligible visits actually see this failure. If it is common enough, run a small controlled trial with a rollback flag. Compare completed invitations per eligible visit and stop if responsiveness or event quality worsens.</p></details>
+<details><summary>How does the public loader handle a failure?</summary>
+<p>The <a href="https://github.com/userflow/userflow.js/blob/5517ad8de8c0a3bce44ebce62ea670e86380e571/src/userflow.ts#L244-L321" target="_blank" rel="noopener">loader source</a> shares a script load across calls. A script error clears the shared promise. A later SDK call can try again, but the loader itself schedules no retry. Both recovery schedules are optional changes in the host app.</p>
+<p><strong id="contract" role="status">Checking loader behavior in this browser…</strong></p>
+<p>This separate check runs the pinned loader against real script elements in a detached browser document. It triggers synthetic error and load events and checks the queue, cleanup and explicit retry. No remote script runs.</p>
+<p>In a <a href="https://github.com/Androkzn/Androkzn/tree/main/labs/userflow-sdk/browser-check" target="_blank" rel="noopener">separate local HTTP check</a>, Chrome 156 requested the same URL again after a 503. Both module and classic scripts loaded on the second response and called a test identity function once. Other browsers, caches and the hosted SDK still need testing.</p></details>
+<details><summary>What is real and what is simulated?</summary>
+<p>The lab runs the public <a href="https://github.com/userflow/userflow.js/blob/5517ad8de8c0a3bce44ebce62ea670e86380e571/src/userflow.ts#L244-L321" target="_blank" rel="noopener">Userflow.js loader</a> against simulated script events. All network delays and identity responses use a virtual clock. No requests go to Userflow. A session counts as ready if simulated identification finishes at or before the selected time. An optional event expires at exactly 2 seconds. These are separate measurements. The experiment cannot establish actual guide impressions, latency or activation.</p>
+<p>Every run uses the same seeds. The page compares fresh results with the saved Node reference, including ready counts, latency percentiles and script attempts for the recovery experiment. The reference and web demo use the same simulation code. The outage selector runs a new experiment automatically. The time slider reads the current run at a different cutoff.</p></details>
+<details><summary>How do the retry schedules work?</summary>
+<p>The first attempt starts at page entry. Each load takes 100 ms. Attempts started during the outage fail. After failure, the short schedule waits 125–249 ms and then 250–499 ms. The longer schedule waits 300–599 ms and then 600–1,199 ms. Both stop after three total attempts. Identification takes another 20 ms when loading succeeds.</p>
+<p>Longer waits can outlast a temporary failure but miss shorter visits. With a 750 ms outage, the schedules trade places around 1.7 seconds. An <a href="https://github.com/Androkzn/Androkzn/blob/main/labs/userflow-sdk/exact-timing.mjs" target="_blank" rel="noopener">independent check of all possible delay pairs</a> confirms that reversal. The screen duration is hypothetical. Change it with the slider to explore that trade-off.</p></details>
+<details><summary>How would the integration protect the host app?</summary>
+<p>Preserve diagnostic warnings. Keep up to 64 optional events across waiting and active calls, check event age before every dispatch, and avoid replaying calls with an ambiguous result. This example supports one signed-in user per page lifetime. Closing it cannot cancel an identity call already sent. Reload the page before switching accounts.</p>
+<p><a href="https://github.com/Androkzn/Androkzn/blob/main/labs/userflow-sdk/METHODS.md" target="_blank" rel="noopener">Methods and reproducibility</a> · <a href="https://github.com/Androkzn/Androkzn/blob/8b183b63b14c724a0b426603d43b72452b011156/userflow.js/examples/optional-telemetry/telemetry.ts#L143-L175" target="_blank" rel="noopener">TypeScript implementation</a></p></details>
+<footer>Independent engineering experiment by Andrei Tekhtelev · Built with AI assistance · <a href="https://github.com/userflow/userflow.js/blob/main/LICENSE">Upstream license</a> · <a href="octicons-license.txt">GitHub icon license</a></footer>
+</main>
+</body></html>

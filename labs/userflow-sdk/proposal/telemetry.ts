@@ -39,32 +39,6 @@ const policy = {
   trackTimeoutMs: 5000
 } as const
 
-// WebKit remembers a failed module script for the page lifetime: loading the same URL again
-// fails at once, without a request. Safari 14+ and Chrome on iOS 100+ get the module build, so give
-// each retry its own URL. The loader reads these variables on every load() call.
-const scriptUrls = {
-  USERFLOWJS_ES2020_URL: 'https://js.userflow.com/es2020/userflow.js',
-  USERFLOWJS_LEGACY_URL: 'https://js.userflow.com/legacy/userflow.js'
-} as const
-type ScriptHost = {USERFLOWJS_ENV_VARS?: Record<string, unknown>}
-
-export function useRetryScriptUrls(
-  retry: number,
-  host: ScriptHost | undefined = typeof window === 'undefined'
-    ? undefined
-    : (window as ScriptHost)
-) {
-  if (!host) return
-  const env = (host.USERFLOWJS_ENV_VARS = host.USERFLOWJS_ENV_VARS || {})
-  for (const key of Object.keys(scriptUrls) as (keyof typeof scriptUrls)[]) {
-    const current = env[key]
-    const base = (typeof current === 'string' ? current : scriptUrls[key])
-      .replace(/([?&])retry=\d+$/, '')
-      .replace(/[?&]$/, '')
-    env[key] = base + (base.includes('?') ? '&' : '?') + 'retry=' + retry
-  }
-}
-
 export function createTelemetry(
   sdk: SDK,
   // Set config, call init once and return identify() immediately. No delayed side effects.
@@ -170,7 +144,6 @@ export function createTelemetry(
     if (phase !== 'loading') return
     if (clock.now() - start >= policy.deadlineMs) return stop('unavailable')
     attempts++
-    if (attempts > 1) useRetryScriptUrls(attempts - 1)
     try {
       await sdk.load()
     } catch {

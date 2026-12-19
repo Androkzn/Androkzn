@@ -24,15 +24,4 @@ Two fresh runs matched all six expectations each. Every row below ran once with 
 
 The server assigns one URL per frame and session. Retries reuse it exactly. Responses use `Cache-Control: no-store`. The browser console will show the intentional failures. In the recovery case, the host application makes no additional SDK calls to trigger retries.
 
-## Safari: same-URL module retries never reach the network
-
-The Chrome result above does not hold in WebKit. `node browser-check/module-retry.mjs` serves a 503 then a 200 for every script URL and logs each request it receives. Open `http://127.0.0.1:8081/` in each browser.
-
-| Browser | Module, same URL | Classic, same URL | Module, `?retry=N` |
-| --- | --- | --- | --- |
-| Safari, iOS 27.2 simulator | 3 attempts, **1 request**, never loads | 2 requests, loads | 2 requests, loads |
-| Chrome 159, macOS | 2 requests, loads | 2 requests, loads | 2 requests, loads |
-
-The loader picks the module build for Safari 14+ and Chrome on iOS 100+. The proposed adapter now gives each retry its own URL.
-
 These are same-origin requests to a local server. Other browsers, cached responses, a CDN, a service worker or a content blocker could produce different results. Both script types ran in the same modern browser. This check does not measure latency, guide visibility or user activation. No account, token or request to Userflow is required.

@@ -259,7 +259,7 @@ new file mode 100644
 +
 +A user opens the invite screen. A network interruption prevents the first script load. The loader accepts a new attempt after the error, but the page may make no further SDK calls. This example gives the host a small retry budget without tying it to clicks or analytics volume.
 +
-+Use this example on a single authenticated page when early events matter. If losing those events and making only one attempt are acceptable, the [simple load() integration](https://docs.userflow.com/docs/userflow-js#load) is cheaper.
++Use this example on a single authenticated page when early events matter. If losing those events and making only one attempt are acceptable, calling the loader's [load()](https://github.com/userflow/userflow.js/blob/5517ad8de8c0a3bce44ebce62ea670e86380e571/src/userflow.ts#L253-L286) before init is cheaper.
 +
 +Create **one instance per browser shell** after authentication. Keep the form interactive even when the SDK is unavailable.
 +

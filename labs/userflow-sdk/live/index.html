@@ -6,15 +6,15 @@
 <title>Userflow SDK recovery · Andrei Tekhtelev</title>
 <meta name="description" content="An interactive study of SDK recovery using the public Userflow.js loader. Compare two retry schedules under the same simulated outage.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://guide-timing-lab.androkzn.chatgpt.site/">
+<meta property="og:url" content="https://androkzn.github.io/Androkzn/">
 <meta property="og:title" content="Userflow SDK · Recovering from a failed script load">
 <meta property="og:description" content="Test two retry schedules on the invite screen and review the proposed TypeScript integration and tests.">
-<meta property="og:image" content="https://guide-timing-lab.androkzn.chatgpt.site/Userflow-Preview.png">
+<meta property="og:image" content="https://androkzn.github.io/Androkzn/Userflow-Preview.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Simulated SDK readiness after a 750 ms outage. Short waits lead at 1.1 seconds and longer waits lead at 2 seconds.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://guide-timing-lab.androkzn.chatgpt.site/Userflow-Preview.png">
+<meta name="twitter:image" content="https://androkzn.github.io/Androkzn/Userflow-Preview.png">
 <link rel="icon" href="andrei.jpg">
 <link rel="stylesheet" href="lab.css?v=5">
 <script defer src="engine.js?v=5"></script><script defer src="app.js?v=5"></script>
@@ -54,7 +54,7 @@
 <p>The <a href="https://github.com/userflow/userflow.js/blob/5517ad8de8c0a3bce44ebce62ea670e86380e571/src/userflow.ts#L244-L321" target="_blank" rel="noopener">loader source</a> shares a script load across calls. A script error clears the shared promise. A later SDK call can try again, but the loader itself schedules no retry. Both recovery schedules are optional changes in the host app.</p>
 <p><strong id="contract" role="status">Checking loader behavior in this browser…</strong></p>
 <p>This separate check runs the pinned loader against real script elements in a detached browser document. It triggers synthetic error and load events and checks the queue, cleanup and explicit retry. No remote script runs.</p>
-<p>In a <a href="https://github.com/Androkzn/Androkzn/tree/main/labs/userflow-sdk/browser-check" target="_blank" rel="noopener">separate local HTTP check</a>, Chrome 156 requested the same URL again after a 503. Both module and classic scripts loaded on the second response and called a test identity function once. Other browsers, caches and the hosted SDK still need testing.</p></details>
+<p>In a <a href="https://github.com/Androkzn/Androkzn/tree/main/labs/userflow-sdk/browser-check" target="_blank" rel="noopener">separate local HTTP check</a>, Chrome 159 on macOS requested the same URL again after a 503. Both module and classic scripts loaded on the second response and called a test identity function once. Other browsers, caches and the hosted SDK still need testing.</p></details>
 <details><summary>What is real and what is simulated?</summary>
 <p>The lab runs the public <a href="https://github.com/userflow/userflow.js/blob/5517ad8de8c0a3bce44ebce62ea670e86380e571/src/userflow.ts#L244-L321" target="_blank" rel="noopener">Userflow.js loader</a> against simulated script events. All network delays and identity responses use a virtual clock. No requests go to Userflow. A session counts as ready if simulated identification finishes at or before the selected time. An optional event expires at exactly 2 seconds. These are separate measurements. The experiment cannot establish actual guide impressions, latency or activation.</p>
 <p>Every run uses the same seeds. The page compares fresh results with the saved Node reference, including ready counts, latency percentiles and script attempts for the recovery experiment. The reference and web demo use the same simulation code. The outage selector runs a new experiment automatically. The time slider reads the current run at a different cutoff.</p></details>

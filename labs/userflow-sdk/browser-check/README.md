@@ -4,7 +4,7 @@ This local check runs the [Userflow.js 2.14.0 loader](../upstream/src/userflow.t
 
 ## Run
 
-From the study directory, use Node 24 with no package installation.
+From the study directory, use Node 22.13 or later with no package installation.
 
 ```sh
 node browser-check/server.mjs
@@ -12,7 +12,7 @@ node browser-check/server.mjs
 
 Open [http://127.0.0.1:4173/](http://127.0.0.1:4173/). All six cases run automatically. Select **Fresh session** for another run. Stop the server with Ctrl+C. To use a different port, add `--port 4180` to the command.
 
-## Observed in Chrome 156 on Linux
+## Observed in Chrome 159 on macOS
 
 Two fresh runs matched all six expectations each. Every row below ran once with a module script and once with a classic script per run. Counts are per frame.
 

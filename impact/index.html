@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>One failed script load, two outcomes · Userflow.js recovery</title>
+<meta name="description" content="The same CDN hiccup on the same invite screen, with the shipped Userflow.js loader and with the opt-in recovery from the reference PR.">
+<style>
+  :root { --ink: #17313e; --muted: #5b6b78; --line: #dbe4e6; --bad: #b42318; --bad-bg: #fdecea; --good: #146c43; --good-bg: #e3f4ea; --neutral-bg: #eef2f4; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #fbfcfc; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 48px; }
+  .kicker { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+  h1 { font-size: clamp(26px, 4.4vw, 40px); line-height: 1.1; letter-spacing: -0.03em; margin: 0 0 10px; }
+  .lede { color: var(--muted); max-width: 680px; margin: 0 0 18px; font-size: 16px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 22px; }
+  button.replay { border: 0; border-radius: 10px; padding: 10px 18px; background: var(--ink); color: #fff; font: 600 15px/1 inherit; font-family: inherit; cursor: pointer; }
+  button.replay:disabled { opacity: .5; cursor: default; }
+  .note { font-size: 13px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .col h2 { font-size: 17px; margin: 0 0 2px; letter-spacing: -0.01em; }
+  .col .what { font-size: 13px; color: var(--muted); margin: 0 0 12px; min-height: 2.6em; }
+  .phone-box { position: relative; width: 100%; }
+  .phone { position: absolute; top: 0; left: 50%; width: 320px; height: 640px; transform-origin: top center; border: 10px solid #1d2329; border-radius: 42px; overflow: hidden; background: #000; box-shadow: 0 14px 40px rgba(23,49,62,.18); }
+  .phone iframe { width: 100%; height: 100%; border: 0; display: block; background: #f6f7f9; }
+  .status { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 14px 0 8px; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; padding: 4px 12px; font-size: 13px; font-weight: 600; background: var(--neutral-bg); color: var(--muted); }
+  .pill.bad { background: var(--bad-bg); color: var(--bad); }
+  .pill.good { background: var(--good-bg); color: var(--good); }
+  .clock { font: 600 14px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+  ol.log { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); font-size: 13px; }
+  ol.log li { display: flex; gap: 10px; padding: 6px 2px; border-bottom: 1px solid var(--line); }
+  ol.log li span { flex: 0 0 56px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); text-align: right; }
+  ol.log li.bad { color: var(--bad); }
+  ol.log li.good { color: var(--good); font-weight: 600; }
+  .honest { margin-top: 30px; padding: 14px 16px; border-radius: 12px; background: var(--neutral-bg); font-size: 13px; color: var(--muted); }
+  .honest b { color: var(--ink); }
+  .links { margin-top: 14px; font-size: 14px; }
+  .links a { color: var(--ink); }
+  @media (max-width: 640px) { .wrap { padding: 20px 12px 40px; } .grid { gap: 12px; } .col .what { min-height: 4.2em; font-size: 12px; } ol.log { font-size: 12px; } ol.log li span { flex-basis: 44px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="kicker">Userflow.js 2.14.0 · Independent study · User impact</p>
+  <h1>One failed script load. Two different first sessions.</h1>
+  <p class="lede">A new user opens the team screen, where an onboarding guide should invite them to add a teammate. The SDK script fails once at the CDN, then recovers. Both phones get the exact same failure.</p>
+  <div class="bar">
+    <button class="replay" id="replay" type="button" disabled>Replay</button>
+    <span class="note" id="note">Preparing the simulated CDN…</span>
+  </div>
+  <div class="grid">
+    <section class="col" data-side="before">
+      <h2>Before</h2>
+      <p class="what">Loader as shipped. <code>init()</code> + <code>identify()</code>, nothing else on this screen.</p>
+      <div class="phone-box"><div class="phone"><iframe title="Before: shipped loader" loading="eager"></iframe></div></div>
+      <div class="status"><span class="pill">Waiting</span><span class="clock">0.00 s</span></div>
+      <ol class="log"></ol>
+    </section>
+    <section class="col" data-side="after">
+      <h2>After</h2>
+      <p class="what">Same two calls through the opt-in recovery layer from the reference PR.</p>
+      <div class="phone-box"><div class="phone"><iframe title="After: with recovery layer" loading="eager"></iframe></div></div>
+      <div class="status"><span class="pill">Waiting</span><span class="clock">0.00 s</span></div>
+      <ol class="log"></ol>
+    </section>
+  </div>
+  <div class="honest">
+    <b>What is real and what is simulated.</b> Both phones run the public Userflow.js 2.14.0 loader, unmodified, and the right phone adds the exact <code>telemetry.ts</code> from the reference PR. A service worker in this page plays the CDN: the first request for the SDK script returns a real HTTP 503, later requests succeed. The card is a <b>local stand-in</b> for a Userflow guide, drawn once identification completes. No request goes to Userflow, and this page does not show how often such failures happen in production.
+  </div>
+  <div class="honest">
+    <b>Why each retry uses its own URL.</b> The loader gives Safari 14+ and Chrome on iOS 100+ the module build of Userflow.js. In WebKit a module script that failed once stays failed for the life of the page: loading the same URL again errors at once, without a network request. In a local test on iOS 27.2 three same-URL attempts produced one request, while Chrome 159 recovered on the second. That also affects the shipped loader's own recovery on the next SDK call. The recovery layer therefore appends <code>?retry=1</code>, <code>?retry=2</code> to the script URL. Whether the production CDN serves those URLs from cache still needs checking.
+  </div>
+  <p class="links"><a href="https://github.com/Androkzn/Androkzn/pull/1">Reference PR with 27 tests</a> · <a href="../">Interactive timing study</a> · <a href="https://github.com/Androkzn/Androkzn/tree/main/labs/userflow-sdk/impact">Source of this page</a></p>
+</div>
+<script>
+  const cols = Object.fromEntries([...document.querySelectorAll('.col')].map((c) => [c.dataset.side, {
+    el: c, frame: c.querySelector('iframe'), pill: c.querySelector('.pill'), clock: c.querySelector('.clock'), log: c.querySelector('.log'), box: c.querySelector('.phone-box'), phone: c.querySelector('.phone')
+  }]))
+  const replay = document.getElementById('replay')
+  const note = document.getElementById('note')
+  let run = '', ticking = null
+
+  function fit() {
+    for (const c of Object.values(cols)) {
+      const s = Math.min(1, c.box.clientWidth / 320)
+      c.phone.style.transform = `translateX(-50%) scale(${s})`
+      c.box.style.height = 640 * s + 'px'
+    }
+  }
+  addEventListener('resize', fit)
+
+  function setPill(c, text, kind) { c.pill.textContent = text; c.pill.className = 'pill' + (kind ? ' ' + kind : '') }
+
+  function start() {
+    run = Math.random().toString(36).slice(2, 10)
+    replay.disabled = true
+    note.textContent = 'Same failure on both phones: the first script request returns HTTP 503.'
+    for (const [side, c] of Object.entries(cols)) {
+      c.log.innerHTML = ''; c.t0 = null; c.done = false
+      setPill(c, 'Loading app…'); c.clock.textContent = '0.00 s'
+      c.frame.src = `app.html?mode=${side}&run=${run}` + (new URLSearchParams(location.search).get('target') === 'legacy' ? '&target=legacy' : '')
+    }
+    clearInterval(ticking)
+    ticking = setInterval(() => {
+      for (const c of Object.values(cols)) if (c.t0 != null && !c.done)
+        c.clock.textContent = ((performance.now() - c.t0) / 1000).toFixed(2) + ' s'
+    }, 30)
+  }
+
+  addEventListener('message', (e) => {
+    const m = e.data
+    if (e.origin !== location.origin || !m || !m.demo || m.run !== run) return
+    const c = cols[m.side]
+    if (m.type === 'start') { c.t0 = performance.now(); setPill(c, 'Loading SDK…') }
+    if (m.type === 'log') {
+      const li = document.createElement('li')
+      li.className = m.kind
+      li.innerHTML = `<span>${(m.t / 1000).toFixed(2)} s</span>`
+      li.append(m.text)
+      c.log.append(li)
+    }
+    if (m.type === 'done') {
+      c.done = true
+      c.clock.textContent = (m.t / 1000).toFixed(2) + ' s'
+      if (m.outcome === 'shown') setPill(c, 'Guide shown at ' + (m.t / 1000).toFixed(2) + ' s', 'good')
+      else setPill(c, 'Guide never shown', 'bad')
+      if (Object.values(cols).every((x) => x.done)) { replay.disabled = false; clearInterval(ticking) }
+    }
+  })
+
+  replay.onclick = start
+  fit()
+  if (!('serviceWorker' in navigator)) {
+    note.textContent = 'This browser blocks service workers here, so the CDN cannot be simulated. Open the page over HTTPS.'
+  } else {
+    navigator.serviceWorker.register('sw.js?v=2', {updateViaCache: 'none'}).then(() => navigator.serviceWorker.ready).then(start, (err) => {
+      note.textContent = 'Could not start the simulated CDN: ' + err.message
+    })
+  }
+</script>
+</body>
+</html>

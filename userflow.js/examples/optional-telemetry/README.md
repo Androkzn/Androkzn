@@ -22,9 +22,9 @@ void telemetry.record('invite_opened').then(outcome => counts.increment(outcome)
 
 // Hook this into logout or teardown of the owning shell.
 function onSessionEnd() {
-  const summary = telemetry.snapshot()
+  const previousPhase = telemetry.snapshot().phase
   telemetry.close()
-  return summary
+  return {previousPhase, ...telemetry.snapshot()}
 }
 ```
 
@@ -34,10 +34,10 @@ Do not call other Userflow methods while this integration is booting. Direct cal
 
 - At most three load attempts, including the first. Retry only explicit script failures. A five-second startup deadline stops the adapter. It cannot cancel a pending script or an SDK call. JavaScript timers can be delayed in background tabs.
 - Equal jitter samples a delay between half the current ceiling and the ceiling, rounded down. The short profile starts at 250 ms and doubles. To explore a 600 ms base, pass `undefined, 'spread'` after the callback. The lab compares both. These are experimental inputs, not service limits.
-- Up to 64 optional events combined across waiting and active calls. Only fixed application-defined names of up to 64 ASCII characters. No arbitrary values. Old entries are checked on admission and before dispatch. Two seconds is an age limit at dispatch, not a promise resolution deadline.
+- Up to 64 optional events combined across waiting and active calls. Only fixed application-defined names of up to 64 ASCII characters. No arbitrary values. The adapter checks event age on admission and again before every dispatch, even within a batch. Two seconds is an age limit at dispatch, not a promise resolution deadline.
 - Initial backlog is submitted in order, up to four outstanding calls. While a backlog remains, the next scheduled batch waits 16 ms. An empty queue permits immediate dispatch. This bounds concurrency, not requests per second.
 - `ok` means the track promise resolved. `unknown` means the SDK may have accepted the event. Never replay it automatically. `overflow`, `expired`, `closed`, `unavailable` and `invalid` describe work that the adapter did not dispatch. A track timeout stops this telemetry path and leaves active guidance alone.
-- The integration owns SDK reset. Closing settles local work, and stops later dispatch by this instance. It cannot revoke in-flight identity or telemetry requests. Reload before switching accounts in this example. No group management or SPA user switching is supported.
+- The integration owns SDK reset. Closing settles local work, and stops later dispatch by this instance. It cannot revoke in-flight identity or telemetry requests. A late identification can still change shared SDK state after reset. Give each identity its own page lifetime and reload before switching accounts in this example. A rejected custom asynchronous reset increments the counter only when it settles. No group management or SPA user switching is supported.
 - SDK initialization and identification happen once after load. A delayed init or a failed identify may prevent a guide from appearing. Preserve loader warnings and collect outcome counts independently. Verify that your own integration permits deferred initialization.
 
 ## What to measure

@@ -134,3 +134,81 @@ test('an identity failure never retries load or replays events', async () => {
   expect(sdk.track).not.toHaveBeenCalled()
   expect(sdk.reset).toHaveBeenCalledTimes(1)
 })
+
+test('each dispatch rechecks expiry even when an earlier track call takes time', async () => {
+  const {sdk, start} = fixture()
+  sdk.track.mockImplementationOnce(async () => {
+    // Synchronous work inside the first call crosses the event age limit.
+    jest.advanceTimersByTime(5)
+  })
+  const page = start()
+  const pending = ['first', 'second', 'third'].map(name => page.record(name))
+  jest.advanceTimersByTime(1999)
+  await settle()
+  expect(await Promise.all(pending)).toEqual(['ok', 'expired', 'expired'])
+  expect(sdk.track.mock.calls).toEqual([['first']])
+  page.close()
+})
+
+test('closing during identification prevents dispatch after late success', async () => {
+  const {sdk, identify, start} = fixture()
+  let finish!: () => void
+  identify.mockReturnValue(
+    new Promise<void>(resolve => {
+      finish = resolve
+    })
+  )
+  const page = start()
+  const pending = page.record('invite_opened')
+  await settle()
+  expect(page.snapshot().phase).toBe('identifying')
+  page.close()
+  page.close()
+  finish()
+  await settle()
+  expect(await pending).toBe('closed')
+  expect(await page.record('stale')).toBe('closed')
+  expect(sdk.track).not.toHaveBeenCalled()
+  expect(sdk.reset).toHaveBeenCalledTimes(1)
+  expect(jest.getTimerCount()).toBe(0)
+})
+
+test('failed cleanup is counted and late work cannot reopen a closed page', async () => {
+  const {sdk, start} = fixture()
+  sdk.reset.mockImplementation(() => {
+    throw new Error('reset failed')
+  })
+  const page = start()
+  await settle()
+  page.close()
+  expect(page.snapshot()).toMatchObject({phase: 'closed', resetErrors: 1})
+  expect(await page.record('late')).toBe('closed')
+  expect(sdk.track).not.toHaveBeenCalled()
+})
+
+test('a rejected asynchronous reset is observed without reopening the session', async () => {
+  const {sdk, start} = fixture()
+  sdk.reset.mockRejectedValueOnce(new Error('cleanup unavailable'))
+  const page = start()
+  await settle()
+  page.close()
+  await settle()
+  expect(page.snapshot()).toMatchObject({phase: 'closed', resetErrors: 1})
+  expect(sdk.reset).toHaveBeenCalledTimes(1)
+})
+
+test('a stalled dispatch stops local tracking without replay or premature reset', async () => {
+  const {sdk, start} = fixture()
+  const page = start()
+  await settle()
+  sdk.track.mockReturnValueOnce(new Promise<void>(() => {}))
+  const pending = page.record('view')
+  jest.advanceTimersByTime(5000)
+  await expect(pending).resolves.toBe('unknown')
+  await expect(page.record('later')).resolves.toBe('unavailable')
+  expect(sdk.track).toHaveBeenCalledTimes(1)
+  expect(sdk.reset).not.toHaveBeenCalled()
+  page.close()
+  expect(sdk.reset).toHaveBeenCalledTimes(1)
+  expect(jest.getTimerCount()).toBe(0)
+})

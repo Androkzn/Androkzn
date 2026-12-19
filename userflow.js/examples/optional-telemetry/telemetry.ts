@@ -3,7 +3,7 @@
 type SDK = {
   load(): Promise<void>
   track(name: string): Promise<void>
-  reset(): void
+  reset(): void | Promise<void>
 }
 type Clock = {
   now(): number
@@ -60,6 +60,14 @@ export function createTelemetry(
     stop('unavailable')
   )
 
+  async function resetSession() {
+    try {
+      await sdk.reset()
+    } catch {
+      resetErrors++
+    }
+  }
+
   function stop(reason: 'closed' | 'unavailable') {
     if (
       phase === 'closed' ||
@@ -81,11 +89,7 @@ export function createTelemetry(
     inFlight.clear()
     if (shouldReset) {
       initialized = false
-      try {
-        sdk.reset()
-      } catch {
-        resetErrors++
-      }
+      void resetSession()
     }
   }
 
@@ -108,6 +112,8 @@ export function createTelemetry(
     })
   }
   function dispatch(item: Item) {
+    // A previous synchronous track call can use up the remaining lifetime.
+    if (clock.now() - item.born >= policy.ttlMs) return item.settle('expired')
     const cancel = clock.after(policy.trackTimeoutMs, () => stop('unavailable'))
     inFlight.set(item, cancel)
     function finish(outcome: Outcome) {
@@ -169,8 +175,9 @@ export function createTelemetry(
   }
 
   function record(name: string): Promise<Outcome> {
-    if (phase === 'closed' || phase === 'unavailable')
+    if (phase === 'closed' || phase === 'unavailable') {
       return Promise.resolve(phase)
+    }
     // Keep only short event names, no user attributes or arbitrary payloads.
     if (typeof name !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(name))
       return Promise.resolve('invalid')

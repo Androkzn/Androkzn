@@ -1,0 +1,229 @@
+diff --git a/test/load.test.ts b/test/load.test.ts
+new file mode 100644
+--- /dev/null
++++ b/test/load.test.ts
+@@ -0,0 +1,28 @@
++/** @jest-environment jsdom */
++import userflow from '../src/userflow'
++
++test('load shares one pending attempt and allows an explicit retry after failure', async () => {
++  const scripts = () =>
++    document.head.querySelectorAll('script[src^="https://js.userflow.com/"]')
++  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
++  try {
++    const first = userflow.load()
++    expect(userflow.load()).toBe(first)
++    expect(scripts().length).toBe(1)
++    const failure = expect(first).rejects.toThrow('Could not load Userflow.js')
++    scripts()[0].dispatchEvent(new Event('error'))
++    await failure
++    expect(scripts().length).toBe(0)
++    expect(warn).toHaveBeenCalled()
++
++    const retry = userflow.load()
++    expect(retry).not.toBe(first)
++    expect(userflow.load()).toBe(retry)
++    expect(scripts().length).toBe(1)
++    scripts()[0].dispatchEvent(new Event('load'))
++    await retry
++    expect(userflow.load()).toBe(retry)
++  } finally {
++    warn.mockRestore()
++  }
++})
+diff --git a/examples/optional-telemetry/README.md b/examples/optional-telemetry/README.md
+new file mode 100644
+--- /dev/null
++++ b/examples/optional-telemetry/README.md
+@@ -0,0 +1,39 @@
++# Handling optional telemetry during startup
++
++Use this example when an authenticated page emits optional events before the SDK is ready, and losing the earliest signals matters. If early events can be skipped and one load attempt is enough, use the shorter [load() example](https://docs.userflow.com/docs/userflow-js#load).
++
++The host owns the integration. Instantiate **once** in the browser shell after authentication, on a page with one user identity. This example is separate from the SDK bundle.
++
++```ts
++import userflow from 'userflow.js'
++import {createTelemetry} from './telemetry'
++
++// Supply the current token and signed-in user ID from the host application.
++const telemetry = createTelemetry(userflow, () => {
++  userflow.init(token)
++  return userflow.identify(userId)
++})
++
++// Only optional events that the application can afford to lose.
++// Accumulate counters locally. Do not send failures back through Userflow.
++void telemetry.record('item_viewed').then(outcome => counts.increment(outcome))
++
++// Log a single session summary through an independent diagnostic channel.
++// Capture snapshot() before close if the terminal reason matters.
++const summary = telemetry.snapshot()
++telemetry.close() // on logout or page teardown, when this integration owns identity
++```
++
++Keep the application's main interaction independent of this promise. Do not call other Userflow methods while this integration is booting. Direct calls bypass the policy. Never put billing, consent or other authoritative business data in this buffer. There is no persistence.
++
++## Semantics
++
++- At most three load attempts, including the first. Retry only explicit script failures. A five-second startup deadline stops the adapter. It cannot cancel a pending script or an SDK call. JavaScript timers can be delayed in background tabs.
++- Equal jitter samples a delay between half the current ceiling and the ceiling, rounded down. The short profile starts at 250 ms and doubles. To explore a 600 ms base, pass `undefined, 'spread'` after the callback. The lab compares both. These are experimental inputs, not service limits.
++- Up to 64 optional events combined across waiting and active calls. Only fixed application-defined names of up to 64 ASCII characters. No arbitrary values. Old entries are checked on admission and before dispatch. Two seconds is an age limit at dispatch, not a promise resolution deadline.
++- Initial backlog is submitted in order, up to four outstanding calls. While a backlog remains, the next scheduled batch waits 16 ms. An empty queue permits immediate dispatch. This bounds concurrency, not requests per second.
++- `ok` means the track promise resolved. `unknown` means the SDK may have accepted the event. Never replay it automatically. `overflow`, `expired`, `closed`, `unavailable` and `invalid` describe work that the adapter did not dispatch. A track timeout stops this telemetry path and leaves active guidance alone.
++- The integration owns SDK reset. Closing settles local work, and stops later dispatch by this instance. It cannot revoke in-flight identity or telemetry requests. Reload before switching accounts in this example. No group management or SPA user switching is supported.
++- SDK initialization and identification happen once after load. A delayed init or a failed identify may prevent a guide from appearing. Preserve loader warnings and collect outcome counts independently. Verify that your own integration permits deferred initialization.
++
++Test the consumer path in staging before choosing a policy. If a content policy blocks the script permanently, fix the policy. A script error by itself cannot identify the underlying cause.
+diff --git a/examples/optional-telemetry/telemetry.ts b/examples/optional-telemetry/telemetry.ts
+new file mode 100644
+--- /dev/null
++++ b/examples/optional-telemetry/telemetry.ts
+@@ -0,0 +1,147 @@
++// Optional app-side policy for disposable analytics on one authenticated page.
++// Nothing here changes Userflow.js or reads its private queue.
++type SDK = {
++  load(): Promise<void>
++  track(name: string): Promise<void>
++  reset(): void
++}
++type Clock = {
++  now(): number
++  random(): number
++  after(ms: number, fn: () => void): () => void
++}
++const browserClock: Clock = {
++  now: () => performance.now(),
++  random: Math.random,
++  after(ms, fn) {
++    const timer = setTimeout(fn, ms)
++    return () => clearTimeout(timer)
++  }
++}
++type Outcome = 'ok' | 'overflow' | 'expired' | 'closed' | 'unavailable' | 'unknown' | 'invalid'
++type Item = { name: string, born: number, settle: (result: Outcome) => void }
++type Phase = 'loading' | 'identifying' | 'ready' | 'unavailable' | 'closed'
++const policy = {
++  capacity: 64, ttlMs: 2000, deadlineMs: 5000, attempts: 3,
++  retryBaseMs: 250, concurrency: 4, drainIntervalMs: 16, trackTimeoutMs: 5000
++} as const
++
++export function createTelemetry(
++  sdk: SDK,
++  // Set config, call init once and return identify() immediately. No delayed side effects.
++  identify: () => Promise<void>,
++  clock: Clock = browserClock,
++  profile: 'short' | 'spread' = 'short'
++) {
++  let phase: Phase = 'loading'
++  let attempts = 0, highWater = 0, resetErrors = 0
++  let initialized = false
++  let cancelRetry: (() => void) | undefined
++  let cancelPump: (() => void) | undefined
++  const queue: Item[] = []
++  const inFlight = new Map<Item, () => void>()
++  const start = clock.now()
++  const cancelDeadline = clock.after(policy.deadlineMs, () => stop('unavailable'))
++
++  function stop(reason: 'closed' | 'unavailable') {
++    if (phase === 'closed' || (phase === 'unavailable' && reason === 'unavailable')) return
++    const shouldReset = initialized && (reason === 'closed' || phase === 'identifying')
++    phase = reason
++    cancelDeadline()
++    cancelRetry?.()
++    cancelPump?.()
++    for (const item of queue.splice(0)) item.settle(reason)
++    // The SDK might have accepted the call. Do not retry an ambiguous result.
++    for (const [item, cancel] of inFlight) {
++      cancel()
++      item.settle('unknown')
++    }
++    inFlight.clear()
++    if (shouldReset) {
++      initialized = false
++      try { sdk.reset() } catch { resetErrors++ }
++    }
++  }
++
++  function expire() {
++    const cut = clock.now() - policy.ttlMs
++    while (queue.length && queue[0].born <= cut) queue.shift()!.settle('expired')
++  }
++  function schedule() {
++    if (phase !== 'ready' || cancelPump || !queue.length || inFlight.size >= policy.concurrency) return
++    cancelPump = clock.after(policy.drainIntervalMs, () => {
++      cancelPump = undefined
++      pump()
++    })
++  }
++  function dispatch(item: Item) {
++    const cancel = clock.after(policy.trackTimeoutMs, () => stop('unavailable'))
++    inFlight.set(item, cancel)
++    function finish(outcome: Outcome) {
++      if (!inFlight.delete(item)) return
++      cancel()
++      item.settle(outcome)
++      schedule()
++    }
++    try {
++      sdk.track(item.name).then(() => finish('ok'), () => finish('unknown'))
++    } catch { finish('unknown') }
++  }
++  function pump() {
++    expire()
++    const slots = policy.concurrency - inFlight.size
++    for (let i = 0; phase === 'ready' && i < slots && queue.length; i++) {
++      dispatch(queue.shift()!)
++    }
++    schedule()
++  }
++
++  async function begin() {
++    if (phase !== 'loading') return
++    if (clock.now() - start >= policy.deadlineMs) return stop('unavailable')
++    attempts++
++    try {
++      await sdk.load()
++    } catch {
++      if (phase !== 'loading') return
++      if (attempts >= policy.attempts) return stop('unavailable')
++      // Equal jitter, retry only explicit loader failures. A hung load has one deadline.
++      const base = profile === 'spread' ? 600 : policy.retryBaseMs
++      const delay = base * 2 ** (attempts - 1)
++      cancelRetry = clock.after(Math.floor(delay * (1 + clock.random()) / 2), begin)
++      return
++    }
++    if (phase !== 'loading') return
++    if (clock.now() - start >= policy.deadlineMs) return stop('unavailable')
++    phase = 'identifying'
++    initialized = true
++    try { await identify() } catch { return stop('unavailable') }
++    if (phase !== 'identifying') return
++    if (clock.now() - start >= policy.deadlineMs) return stop('unavailable')
++    cancelDeadline()
++    phase = 'ready'
++    pump()
++  }
++
++  function record(name: string): Promise<Outcome> {
++    if (phase === 'closed' || phase === 'unavailable') return Promise.resolve(phase)
++    // Keep only short event names, no user attributes or arbitrary payloads.
++    if (typeof name !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(name)) return Promise.resolve('invalid')
++    expire()
++    const depth = queue.length + inFlight.size
++    if (depth >= policy.capacity) return Promise.resolve('overflow')
++    highWater = Math.max(highWater, depth + 1)
++    return new Promise<Outcome>(settle => {
++      const item = { name, born: clock.now(), settle }
++      if (phase === 'ready' && !queue.length && inFlight.size < policy.concurrency) dispatch(item)
++      else { queue.push(item); schedule() }
++    })
++  }
++
++  void begin()
++  return {
++    record,
++    close: () => stop('closed'),
++    snapshot: () => ({ phase, attempts, highWater, waiting: queue.length, active: inFlight.size, resetErrors })
++  }
++}

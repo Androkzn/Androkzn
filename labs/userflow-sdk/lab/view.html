@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>When an SDK loads late · Andrei Tekhtelev</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f7f2;color:#182d31;font:16px/1.48 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+main{max-width:1080px;margin:auto;padding:24px 40px 40px}header,nav,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid #ced4ce;padding-bottom:16px}header strong{display:flex;align-items:center;gap:10px;font-size:15px}
+svg{display:block;max-width:100%}button,select{font:inherit;color:inherit;cursor:pointer}button{border:1px solid #ced6d1;border-radius:7px;padding:9px 14px;background:#fff;font-size:14px;font-weight:600}button:hover{background:#e5efea}button[aria-pressed=true],#run{background:#15393b;color:white;border-color:#15393b}button:focus-visible,select:focus-visible{outline:3px solid #d18630;outline-offset:4px}button:disabled{opacity:.6}
+label,.tag,small,footer,#status{font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.015em;color:#496462}.tag{text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+h1,h2,p{margin:0}h1{font-size:clamp(34px,5vw,53px);letter-spacing:-.05em;line-height:1.07;margin:25px 0 10px;font-weight:680}h2{font-size:22px;letter-spacing:-.035em;line-height:1.25}
+p{color:#455e5d;max-width:86ch}.lede{font-size:17px;max-width:78ch}
+nav{margin:24px 0 14px;justify-content:flex-start;gap:7px}.panel{border:1px solid #d0d9d1;background:#fff;border-radius:14px;padding:24px 28px;box-shadow:0px 4px 12px #28463104}
+select{border:1px solid #bfcfc5;background:white;border-radius:6px;padding:6px 12px;font-size:15px;font-weight:650}
+.cards{display:grid;grid-template-columns:1fr 1fr;margin:20px 0 14px;gap:16px}
+.card{padding:18px 20px 16px;background:var(--soft);border-radius:9px;--accent:#5055af;--soft:#f1f0fa}
+.card:nth-child(2){--accent:#0b7761;--soft:#e7f4ee}
+.card b{font-weight:620;color:var(--accent)}.big{font-size:clamp(34px,5vw,48px);line-height:1.1;letter-spacing:-.05em;font-weight:660;color:var(--accent);margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.big span{font-size:17px;font-weight:450;color:#4b5d61;letter-spacing:0}.bar{background:#192f3412;border-radius:2px;height:8px;margin:8px 0 10px;overflow:hidden}.bar i{display:block;background:var(--accent);height:100%}
+.metric{display:flex;justify-content:space-between;align-items:baseline;gap:5px;font-size:14px;padding:4px 0}.metric strong{font-variant-numeric:tabular-nums}
+.insight{color:#163d3c;font-size:16px;margin:12px 0;max-width:none}.note{font-size:13px;color:#506766;max-width:none}.row.end{padding-top:14px;margin-top:16px;border-top:1px solid #dfe5e0}
+.muted{font-size:14px;color:#536966}
+#scenario{min-height:310px}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0}
+td,th{padding:11px 5px;border-bottom:1px solid #d5dfdc;text-align:right;font-variant-numeric:tabular-nums}
+td:first-child,th:first-child{text-align:left}th{font-size:13px;color:#4e6261;font-weight:500}
+details{padding:15px 0;border-bottom:1px solid #d4dbd6}details:first-of-type{margin-top:10px}summary{cursor:pointer;font-size:15px;font-weight:650}details p{font-size:14px;max-width:93ch;padding:8px 0 0}a{color:#0c6253;text-underline-offset:3px}footer{margin-top:20px}#status{max-width:68%}.plot{margin-top:15px;background:#fff;border-bottom:1px solid #b2c4ba;display:flex;align-items:end;gap:2px;height:76px}.plot i{display:block;background:var(--accent);flex:1}.plotscale{display:flex;justify-content:space-between;font-size:11px;margin-bottom:6px}code{font-size:93%;overflow-wrap:anywhere}
+@media(max-width:700px){main{padding:16px}.panel{padding:18px 14px}.cards{gap:9px;grid-template-columns:1fr}.card{padding:12px 15px}h1{font-size:35px}nav button{font-size:12px;padding:8px 9px}.row.end{align-items:flex-start}#status{max-width:100%}td,th{font-size:12px;padding:9px 3px}.big{margin:4px 0}.lede{font-size:15px}.metric{font-size:13px}.row{gap:9px}.tag{font-size:10px}header{gap:7px}}
+</style>
+<main>
+<header><strong><svg width="29" height="26" viewBox="0 0 29 26" aria-hidden="true"><path d="M2 13h7L13 3l5 20 4-10h5" fill="none" stroke="#12705c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></svg>Andrei Tekhtelev</strong><span class="tag">Independent study · userflow.js 2.14.0</span></header>
+<h1>When an SDK loads late</h1>
+<p class="lede">Can guidance still reach the user in time? Explore how retry timing and a small buffer affect startup under simulated network failures.</p>
+<nav aria-label="Experiments"><button data-tab="recovery" aria-pressed="true">01 &nbsp; Recovery</button><button data-tab="pressure" aria-pressed="false">02 &nbsp; Queue pressure</button><button data-tab="waves" aria-pressed="false">03 &nbsp; Retry waves</button></nav>
+<section class="panel">
+<div id="scenario"></div>
+<div class="row end"><span id="status" role="status">Recorded run · 17 checks passed · No network traffic</span><button id="run">Run locally ↻</button></div>
+</section>
+<details open><summary>What was measured?</summary><p>The lab executes the <a href="https://github.com/userflow/userflow.js/blob/5517ad8de8c0a3bce44ebce62ea670e86380e571/src/userflow.ts" target="_blank" rel="noopener">public TypeScript loader</a> with a virtual clock and a simulated script element. A successful load hands off to a test double. Readiness means the simulated identify call resolved. No private runtime, Userflow account, server traffic, end-user adoption or real latency is measured.</p></details>
+<details><summary>What would I ship first?</summary><p>Start with a regression test and an opt-in integration example built around <a href="https://docs.userflow.com/docs/userflow-js#load" target="_blank" rel="noopener">load()</a>. Keep the default bundle untouched. Gate optional events on identity, expose dropped and unknown outcomes, and never retry an ambiguous track call. For customers who can skip early events, the simpler load-first policy may be sufficient.</p><p>In staging, compare time from an eligible route to the first visible guide, script attempts per session and the host application's interaction latency. Count missed guides separately. Roll back if a customer sees worse responsiveness or event quality.</p></details>
+<footer><span>Source revision 5517ad8 · MIT license included</span><span>Local simulation · Reproducible inputs</span></footer>
+</main>
+<script>
+/*SOURCE*/
+const data = /*DATA*/
+</script>
+<script>
+const scene=document.getElementById('scenario'),run=document.getElementById('run'),statusEl=document.getElementById('status')
+let tab='recovery',duration=750,version=0
+const fmt=x=>x.toLocaleString('en-US')
+const line=(key,value)=>'<div class="metric"><span>'+key+'</span><strong>'+value+'</strong></div>'
+const note=(s)=>'<p class="note">'+s+'</p>'
+const summary=(s)=>'<p class="insight">'+s+'</p>'
+const heading=(title)=>'<div class="row"><h2>'+title+'</h2>'
+const bar=(value,total)=>'<div class="bar"><i style="width:'+100*value/total+'%"></i></div>'
+const options=[0,250,500,750,1000,1500,2000]
+function recovery(rows){
+  const [a,b]=rows
+  let text=heading('Same three attempts, different timing')+'<label>Outage &nbsp;<select id="duration">'+options.map(x=>'<option value="'+x+'" '+(duration===x?'selected':'')+'>'+x+' ms</option>').join('')+'</select></label></div>'
+  text+='<div class="cards">'+rows.map((r,i)=>'<div class="card"><div class="row"><b>'+(i?'Wider spacing':'Short spacing')+'</b><small>Base '+(i?600:250)+' ms</small></div><div class="big">'+fmt(r.ready)+' <span>/ 1,000 ready</span></div>'+bar(r.ready,1000)+line('Ready by 1.1 s',fmt(r.by1100))+line('Ready by 2.0 s',fmt(r.by2000))+line('First event accepted by stub',fmt(r.early))+line('First event expired after recovery',fmt(r.ready-r.early))+line('p95 time to ready',r.p95===null?'—':fmt(r.p95)+' ms')+'</div>').join('')+'</div>'
+  let msg = b.ready>a.ready ? 'Wider spacing recovers '+fmt(b.ready-a.ready)+' additional sessions. '+fmt(b.ready-b.early)+' of the recovered sessions miss the first event because it expires before dispatch.' :
+    !a.ready ? 'Both schedules exhaust their attempts before recovery. The demo stops retrying for this page.' :
+    duration===0 ? 'Both reach readiness on the first attempt. The simulated load and identity delays add up to 120 ms.' :
+    'Both reach all sessions. Compare p95 readiness and the number of script insertions ('+fmt(a.attempts)+' versus '+fmt(b.attempts)+').'
+  if(duration===750)msg='If the user leaves at 1.1 s, short spacing wins. At 2 s, wider spacing wins. The screen dwell time changes the engineering decision.'
+  text+=summary(msg)+note('1,000 synthetic sessions per schedule. Attempts started before recovery fail after 100 ms. Successful loads take 100 ms, then identity takes 20 ms. One event at entry expires after 2 s. Percentiles include ready sessions only.')
+  scene.innerHTML=text
+  document.getElementById('duration').onchange=e=>{duration=Number(e.target.value);render()}
+}
+function pressure(rows){
+  let html=heading('What stays queued during an outage?')+'<span class="tag">100 calls/s · 10 s</span></div><table><thead><tr><th>Policy</th><th>Script attempts</th><th>Peak events</th><th>Still pending</th></tr></thead><tbody>'
+  const labels=['Direct calls','Load first, skip early events','Bounded buffer']
+  rows.forEach((r,i)=>{html+='<tr><td>'+labels[i]+'</td><td>'+r.scripts+'</td><td>'+fmt(r.peakEvents)+'</td><td>'+fmt(r.pending)+'</td></tr>'})
+  const r=rows[2]
+  html+='</tbody></table>'+summary('No event succeeds during a permanent outage. The bounded policy reports '+r.overflow+' overflows and '+r.unavailable+' unavailable outcomes. The load-first policy skips all 1,000 events.')+note('Every script insertion fails 100 ms later. Inputs stop at 10 s. Pending results are counted at 16 s. The direct queue also contains init and identify. A script insertion is a local attempt, not a count of HTTP requests.')
+  html+='<div style="margin-top:18px">'+note('Short outage control · When service returns at 500 ms, the same retries with and without buffering reach identity at 725 ms in seed 19. The stub accepts 20 of 20 events with buffering and 18 of 20 without it at two events per second.')+'</div>'
+  scene.innerHTML=html
+}
+function waves(rows){
+  scene.innerHTML=heading('How concentrated are the retries?')+'<span class="tag">1,000 clients · 25 ms bins</span></div><div class="cards">'+rows.map((r,i)=>{
+    const bins=new Map(r.bins)
+    return '<div class="card"><b>'+(i?'Randomized delay':'Fixed delay')+'</b><div class="big">'+r.peak+' <span>peak retries / bin</span></div><div class="plot" aria-hidden="true">'+Array.from({length:40},(_,j)=>'<i style="height:'+(bins.get(25*j)||0)/10+'%"></i>').join('')+'</div><div class="plotscale"><span>0 ms</span><span>1,000 ms</span></div>'+line('Total retries',fmt(r.retries))+'</div>'
+  }).join('')+'</div>'+summary('Randomizing each wait reduces the busiest retry window by '+(100*(1-rows[1].peak/rows[0].peak)).toFixed(1)+'% in this synchronized start. The initial burst and total retry count stay the same.')+note('Both schedules use the same expected delay. Each client fails twice and succeeds on attempt three. The plot excludes the simultaneous first attempts. These are two proposed scheduling policies.')
+}
+function render(){
+  ++version
+  run.disabled=false
+  statusEl.textContent='Recorded run · '+data.checks.length+' checks passed · No network traffic'
+  for(const btn of document.querySelectorAll('[data-tab]')) btn.setAttribute('aria-pressed',String(btn.dataset.tab===tab))
+  if(tab==='recovery') recovery(data.profiles.filter(r=>r.downUntil===duration))
+  if(tab==='pressure') pressure(data.runs.outage)
+  if(tab==='waves') waves(data.fleets)
+}
+for(const btn of document.querySelectorAll('[data-tab]')) btn.onclick=()=>{tab=btn.dataset.tab;render()}
+run.onclick=async()=>{
+  const key=++version
+  run.disabled=true
+  statusEl.textContent='Running the selected experiment locally…'
+  try {
+    await new Promise(done=>setTimeout(done,35))
+    if(key!==version)return
+    if(tab==='recovery'){
+      const pair=[await sweep(1000,'short',duration),await sweep(1000,'spread',duration)]
+      if(key!==version)return
+      recovery(pair)
+    } else if(tab==='pressure'){
+      const rows=[]
+      for (const m of ['direct','loadFirst','bounded']){
+        const r=await simulate(m)
+        rows.push({scripts:r.attempts.length,peakEvents:r.peak,pending:r.pending,...r.outcomes})
+      }
+      if(key!==version)return
+      pressure(rows)
+    } else {
+      const rows=[await fleet(1000,false),await fleet(1000,true)]
+      if(key!==version)return
+      waves(rows)
+    }
+    statusEl.textContent='Selected experiment rerun locally · No network traffic'
+  }catch(err){statusEl.textContent='Could not run locally. Try a current desktop browser.'}
+  finally{if(key===version)run.disabled=false}
+}
+render()
+</script>
+</html>

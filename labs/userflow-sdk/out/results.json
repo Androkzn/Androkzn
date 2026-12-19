@@ -1,0 +1,568 @@
+{
+  "profiles": [
+    {
+      "size": 1000,
+      "profile": "short",
+      "downUntil": 0,
+      "attempts": 1000,
+      "ready": 1000,
+      "early": 1000,
+      "by1100": 1000,
+      "by2000": 1000,
+      "p50": 120,
+      "p95": 120
+    },
+    {
+      "size": 1000,
+      "profile": "spread",
+      "downUntil": 0,
+      "attempts": 1000,
+      "ready": 1000,
+      "early": 1000,
+      "by1100": 1000,
+      "by2000": 1000,
+      "p50": 120,
+      "p95": 120
+    },
+    {
+      "size": 1000,
+      "profile": "short",
+      "downUntil": 250,
+      "attempts": 2196,
+      "ready": 1000,
+      "early": 1000,
+      "by1100": 1000,
+      "by2000": 1000,
+      "p50": 432,
+      "p95": 886
+    },
+    {
+      "size": 1000,
+      "profile": "spread",
+      "downUntil": 250,
+      "attempts": 2000,
+      "ready": 1000,
+      "early": 1000,
+      "by1100": 1000,
+      "by2000": 1000,
+      "p50": 670,
+      "p95": 805
+    },
+    {
+      "size": 1000,
+      "profile": "short",
+      "downUntil": 500,
+      "attempts": 3000,
+      "ready": 1000,
+      "early": 1000,
+      "by1100": 1000,
+      "by2000": 1000,
+      "p50": 882,
+      "p95": 1014
+    },
+    {
+      "size": 1000,
+      "profile": "spread",
+      "downUntil": 500,
+      "attempts": 2328,
+      "ready": 1000,
+      "early": 1000,
+      "by1100": 672,
+      "by2000": 1000,
+      "p50": 768,
+      "p95": 1779
+    },
+    {
+      "size": 1000,
+      "profile": "short",
+      "downUntil": 750,
+      "attempts": 3000,
+      "ready": 552,
+      "early": 552,
+      "by1100": 552,
+      "by2000": 552,
+      "p50": 938,
+      "p95": 1028
+    },
+    {
+      "size": 1000,
+      "profile": "spread",
+      "downUntil": 750,
+      "attempts": 3000,
+      "ready": 1000,
+      "early": 959,
+      "by1100": 0,
+      "by2000": 960,
+      "p50": 1671,
+      "p95": 1989
+    },
+    {
+      "size": 1000,
+      "profile": "short",
+      "downUntil": 1000,
+      "attempts": 3000,
+      "ready": 0,
+      "early": 0,
+      "by1100": 0,
+      "by2000": 0,
+      "p50": null,
+      "p95": null
+    },
+    {
+      "size": 1000,
+      "profile": "spread",
+      "downUntil": 1000,
+      "attempts": 3000,
+      "ready": 1000,
+      "early": 959,
+      "by1100": 0,
+      "by2000": 960,
+      "p50": 1671,
+      "p95": 1989
+    },
+    {
+      "size": 1000,
+      "profile": "short",
+      "downUntil": 1500,
+      "attempts": 3000,
+      "ready": 0,
+      "early": 0,
+      "by1100": 0,
+      "by2000": 0,
+      "p50": null,
+      "p95": null
+    },
+    {
+      "size": 1000,
+      "profile": "spread",
+      "downUntil": 1500,
+      "attempts": 3000,
+      "ready": 587,
+      "early": 546,
+      "by1100": 0,
+      "by2000": 547,
+      "p50": 1794,
+      "p95": 2018
+    },
+    {
+      "size": 1000,
+      "profile": "short",
+      "downUntil": 2000,
+      "attempts": 3000,
+      "ready": 0,
+      "early": 0,
+      "by1100": 0,
+      "by2000": 0,
+      "p50": null,
+      "p95": null
+    },
+    {
+      "size": 1000,
+      "profile": "spread",
+      "downUntil": 2000,
+      "attempts": 3000,
+      "ready": 0,
+      "early": 0,
+      "by1100": 0,
+      "by2000": 0,
+      "p50": null,
+      "p95": null
+    }
+  ],
+  "source": "userflow/userflow.js@5517ad8de8c0a3bce44ebce62ea670e86380e571",
+  "node": "v24.24.0",
+  "scope": "Public loader, virtual clock, simulated script events and successful runtime. No CDN or backend traffic.",
+  "policy": {
+    "capacity": 64,
+    "ttlMs": 2000,
+    "deadlineMs": 5000,
+    "attempts": 3,
+    "retryBaseMs": 250,
+    "concurrency": 4,
+    "drainIntervalMs": 16,
+    "trackTimeoutMs": 5000
+  },
+  "checks": [
+    "Direct calls share one outstanding load. After onerror the next method may start another.",
+    "Outage stress includes two separate control calls and 1,000 pending track calls",
+    "A never-ending load is not retried in parallel. All local results settle.",
+    "Same retries, same readiness, separate contribution from buffering",
+    "No extra modeled delay to identity when the first load succeeds",
+    "First four calls follow identity. Later calls yield. FIFO submission respects the concurrency cap.",
+    "No stale replay after a 2.5 second initial load",
+    "Cancel during load, retry wait, identification or dispatch. Late callbacks cannot send buffered work.",
+    "Authentication failure aborts tracking and does not retry identify",
+    "A load that resolves after the startup budget cannot initialize a stale session",
+    "Unknown track outcomes are never retried. A stall stops telemetry without resetting active guidance.",
+    "Session without a second app call can recover with a scheduled retry",
+    "Retry jitter spreads the same retry budget across time",
+    "Independent loader copies. One underlying call, post-change notifications, singleton preserved.",
+    "Return value, exception and server-side import behavior survive the guard",
+    "Budget sensitivity under the same outage, with longer delays exposing first-event expiry",
+    "Short visits can reverse the policy ranking. Unready clients remain in the denominator."
+  ],
+  "runs": {
+    "outage": [
+      {
+        "policy": "direct",
+        "input": 1000,
+        "scripts": 100,
+        "attemptsMs": [
+          0,
+          100,
+          200,
+          300
+        ],
+        "peakEvents": 1000,
+        "pending": 1000,
+        "maxActive": 0,
+        "identityReadyMs": null,
+        "loaderEntries": 1002
+      },
+      {
+        "policy": "loadFirst",
+        "input": 1000,
+        "scripts": 1,
+        "attemptsMs": [
+          0
+        ],
+        "peakEvents": 0,
+        "pending": 0,
+        "notReady": 1000,
+        "maxActive": 0,
+        "identityReadyMs": null,
+        "loaderEntries": 0
+      },
+      {
+        "policy": "bounded",
+        "input": 1000,
+        "scripts": 3,
+        "attemptsMs": [
+          0,
+          255,
+          605
+        ],
+        "peakEvents": 64,
+        "pending": 0,
+        "overflow": 7,
+        "unavailable": 993,
+        "maxActive": 0,
+        "identityReadyMs": null,
+        "loaderEntries": 0
+      }
+    ],
+    "stall": [
+      {
+        "policy": "direct",
+        "input": 1000,
+        "scripts": 1,
+        "attemptsMs": [
+          0
+        ],
+        "peakEvents": 1000,
+        "pending": 1000,
+        "maxActive": 0,
+        "identityReadyMs": null,
+        "loaderEntries": 1002
+      },
+      {
+        "policy": "bounded",
+        "input": 1000,
+        "scripts": 1,
+        "attemptsMs": [
+          0
+        ],
+        "peakEvents": 64,
+        "pending": 0,
+        "overflow": 308,
+        "expired": 128,
+        "unavailable": 564,
+        "maxActive": 0,
+        "identityReadyMs": null,
+        "loaderEntries": 0
+      }
+    ],
+    "recovery": [
+      {
+        "policy": "loadFirst",
+        "input": 20,
+        "scripts": 1,
+        "attemptsMs": [
+          0
+        ],
+        "peakEvents": 0,
+        "pending": 0,
+        "notReady": 20,
+        "maxActive": 0,
+        "identityReadyMs": null,
+        "loaderEntries": 0
+      },
+      {
+        "policy": "retryOnly",
+        "input": 20,
+        "scripts": 3,
+        "attemptsMs": [
+          0,
+          255,
+          605
+        ],
+        "peakEvents": 1,
+        "pending": 0,
+        "notReady": 2,
+        "ok": 18,
+        "maxActive": 1,
+        "identityReadyMs": 725,
+        "loaderEntries": 0
+      },
+      {
+        "policy": "bounded",
+        "input": 20,
+        "scripts": 3,
+        "attemptsMs": [
+          0,
+          255,
+          605
+        ],
+        "peakEvents": 2,
+        "pending": 0,
+        "ok": 20,
+        "maxActive": 2,
+        "identityReadyMs": 725,
+        "loaderEntries": 0
+      }
+    ],
+    "burst": [
+      {
+        "policy": "retryOnly",
+        "input": 1000,
+        "scripts": 3,
+        "attemptsMs": [
+          0,
+          255,
+          605
+        ],
+        "peakEvents": 1,
+        "pending": 0,
+        "notReady": 73,
+        "ok": 927,
+        "maxActive": 1,
+        "identityReadyMs": 725,
+        "loaderEntries": 0
+      },
+      {
+        "policy": "bounded",
+        "input": 1000,
+        "scripts": 3,
+        "attemptsMs": [
+          0,
+          255,
+          605
+        ],
+        "peakEvents": 64,
+        "pending": 0,
+        "overflow": 9,
+        "ok": 991,
+        "maxActive": 4,
+        "identityReadyMs": 725,
+        "loaderEntries": 0
+      }
+    ],
+    "late": [
+      {
+        "policy": "bounded",
+        "input": 20,
+        "scripts": 3,
+        "attemptsMs": [
+          0,
+          255,
+          605
+        ],
+        "peakEvents": 2,
+        "pending": 0,
+        "unavailable": 20,
+        "maxActive": 0,
+        "identityReadyMs": null,
+        "loaderEntries": 0
+      }
+    ],
+    "healthy": [
+      {
+        "policy": "loadFirst",
+        "input": 20,
+        "scripts": 1,
+        "attemptsMs": [
+          0
+        ],
+        "peakEvents": 0,
+        "pending": 0,
+        "notReady": 1,
+        "ok": 19,
+        "maxActive": 1,
+        "identityReadyMs": 120,
+        "loaderEntries": 0
+      },
+      {
+        "policy": "bounded",
+        "input": 20,
+        "scripts": 1,
+        "attemptsMs": [
+          0
+        ],
+        "peakEvents": 1,
+        "pending": 0,
+        "ok": 20,
+        "maxActive": 1,
+        "identityReadyMs": 120,
+        "loaderEntries": 0
+      }
+    ]
+  },
+  "fleets": [
+    {
+      "size": 1000,
+      "jitter": false,
+      "binMs": 25,
+      "initial": 1000,
+      "retries": 2000,
+      "peak": 1000,
+      "bins": [
+        [
+          275,
+          1000
+        ],
+        [
+          750,
+          1000
+        ]
+      ]
+    },
+    {
+      "size": 1000,
+      "jitter": true,
+      "binMs": 25,
+      "initial": 1000,
+      "retries": 2000,
+      "peak": 202,
+      "bins": [
+        [
+          225,
+          196
+        ],
+        [
+          250,
+          199
+        ],
+        [
+          275,
+          202
+        ],
+        [
+          300,
+          201
+        ],
+        [
+          325,
+          202
+        ],
+        [
+          575,
+          14
+        ],
+        [
+          600,
+          27
+        ],
+        [
+          625,
+          50
+        ],
+        [
+          650,
+          71
+        ],
+        [
+          675,
+          87
+        ],
+        [
+          700,
+          100
+        ],
+        [
+          725,
+          99
+        ],
+        [
+          750,
+          98
+        ],
+        [
+          775,
+          102
+        ],
+        [
+          800,
+          101
+        ],
+        [
+          825,
+          88
+        ],
+        [
+          850,
+          73
+        ],
+        [
+          875,
+          49
+        ],
+        [
+          900,
+          28
+        ],
+        [
+          925,
+          13
+        ]
+      ]
+    }
+  ],
+  "historyRuns": [
+    {
+      "op": "pushState",
+      "copies": 1,
+      "original": 1,
+      "guarded": 1
+    },
+    {
+      "op": "pushState",
+      "copies": 2,
+      "original": 2,
+      "guarded": 1
+    },
+    {
+      "op": "pushState",
+      "copies": 3,
+      "original": 3,
+      "guarded": 1
+    },
+    {
+      "op": "replaceState",
+      "copies": 1,
+      "original": 1,
+      "guarded": 1
+    },
+    {
+      "op": "replaceState",
+      "copies": 2,
+      "original": 2,
+      "guarded": 1
+    },
+    {
+      "op": "replaceState",
+      "copies": 3,
+      "original": 3,
+      "guarded": 1
+    }
+  ]
+}

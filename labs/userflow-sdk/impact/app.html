@@ -88,7 +88,7 @@
     }
   }).observe(document.head, {childList: true})
 
-  const {default: userflow} = await import('./vendor/loader.js')
+  const {default: userflow} = await import('./vendor/loader.js?v=4')
   t0 = performance.now()
   post({type: 'start', t: 0})
   demoLog('Screen opened', 'info')
@@ -99,7 +99,7 @@
     userflow.identify('user-42', {name: 'Jordan Diaz'})
   } else {
     // Same two calls, wrapped by the opt-in recovery layer from the reference PR.
-    const {createTelemetry} = await import('./vendor/adapter.js')
+    const {createTelemetry} = await import('./vendor/adapter.js?v=4')
     const flow = createTelemetry(userflow, () => {
       userflow.init('demo-token')
       return userflow.identify('user-42', {name: 'Jordan Diaz'})

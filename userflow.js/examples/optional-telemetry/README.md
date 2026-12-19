@@ -32,6 +32,7 @@ Do not call other Userflow methods while this integration is booting. Direct cal
 
 ## Failure handling and limits
 
+- Each retry loads the script from its own URL (`?retry=1`, `?retry=2`), keeping any URL the host configured in `USERFLOWJS_ENV_VARS`. In Safari a failed module script stays failed for the page, and a same-URL retry never reaches the network. Confirm that the production CDN serves these URLs without bypassing its cache in ways that matter.
 - At most three load attempts, including the first. Retry only explicit script failures. A five-second startup deadline stops the adapter. It cannot cancel a pending script or an SDK call. JavaScript timers can be delayed in background tabs.
 - Equal jitter samples a delay between half the current ceiling and the ceiling, rounded down. The short profile starts at 250 ms and doubles. To explore a 600 ms base, pass `undefined, 'spread'` after the callback. The lab compares both. These are experimental inputs, not service limits.
 - Up to 64 optional events combined across waiting and active calls. Only fixed application-defined names of up to 64 ASCII characters. No arbitrary values. The adapter checks event age on admission and again before every dispatch, even within a batch. Two seconds is an age limit at dispatch, not a promise resolution deadline.

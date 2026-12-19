@@ -27,17 +27,17 @@
   .pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; padding: 4px 12px; font-size: 13px; font-weight: 600; background: var(--neutral-bg); color: var(--muted); }
   .pill.bad { background: var(--bad-bg); color: var(--bad); }
   .pill.good { background: var(--good-bg); color: var(--good); }
-  .clock { font: 600 14px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
+  .clock { white-space: nowrap; font: 600 14px ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); }
   ol.log { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); font-size: 13px; }
   ol.log li { display: flex; gap: 10px; padding: 6px 2px; border-bottom: 1px solid var(--line); }
-  ol.log li span { flex: 0 0 56px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); text-align: right; }
+  ol.log li span { flex: 0 0 48px; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted); text-align: right; }
   ol.log li.bad { color: var(--bad); }
   ol.log li.good { color: var(--good); font-weight: 600; }
   .honest { margin-top: 30px; padding: 14px 16px; border-radius: 12px; background: var(--neutral-bg); font-size: 13px; color: var(--muted); }
   .honest b { color: var(--ink); }
   .links { margin-top: 14px; font-size: 14px; }
   .links a { color: var(--ink); }
-  @media (max-width: 640px) { .wrap { padding: 20px 12px 40px; } .grid { gap: 12px; } .col .what { min-height: 4.2em; font-size: 12px; } ol.log { font-size: 12px; } ol.log li span { flex-basis: 44px; } }
+  @media (max-width: 640px) { .wrap { padding: 20px 12px 40px; } .grid { gap: 12px; } .col .what { min-height: 4.2em; font-size: 12px; } .status { flex-direction: column; align-items: flex-start; gap: 4px; } .pill { font-size: 11px; padding: 3px 9px; } .clock { font-size: 12px; } ol.log { font-size: 11px; line-height: 1.35; } ol.log li { gap: 6px; padding: 5px 0; } ol.log li span { flex-basis: 34px; font-size: 10.5px; } }
 </style>
 </head>
 <body>
@@ -49,7 +49,7 @@
     <button class="replay" id="replay" type="button" disabled>Replay</button>
     <span class="note" id="note">Preparing the simulated CDN…</span>
   </div>
-  <div class="grid">
+  <div class="grid" id="demo">
     <section class="col" data-side="before">
       <h2>Before</h2>
       <p class="what">Loader as shipped. <code>init()</code> + <code>identify()</code>, nothing else on this screen.</p>
@@ -104,7 +104,7 @@
     clearInterval(ticking)
     ticking = setInterval(() => {
       for (const c of Object.values(cols)) if (c.t0 != null && !c.done)
-        c.clock.textContent = ((performance.now() - c.t0) / 1000).toFixed(2) + ' s'
+        c.clock.textContent = ((performance.now() - c.t0) / 1000).toFixed(2) + 's'
     }, 30)
   }
 
@@ -116,14 +116,17 @@
     if (m.type === 'log') {
       const li = document.createElement('li')
       li.className = m.kind
-      li.innerHTML = `<span>${(m.t / 1000).toFixed(2)} s</span>`
+      li.dataset.t = m.t
+      li.innerHTML = `<span>${(m.t / 1000).toFixed(2)}s</span>`
       li.append(m.text)
-      c.log.append(li)
+      // Keep rows in time order. The CDN report goes first among rows with the same time.
+      const after = [...c.log.children].find((x) => Number(x.dataset.t) > m.t || (m.first && Number(x.dataset.t) === m.t))
+      c.log.insertBefore(li, after || null)
     }
     if (m.type === 'done') {
       c.done = true
-      c.clock.textContent = (m.t / 1000).toFixed(2) + ' s'
-      if (m.outcome === 'shown') setPill(c, 'Guide shown at ' + (m.t / 1000).toFixed(2) + ' s', 'good')
+      c.clock.textContent = (m.t / 1000).toFixed(2) + 's'
+      if (m.outcome === 'shown') setPill(c, 'Guide shown at ' + (m.t / 1000).toFixed(2) + 's', 'good')
       else setPill(c, 'Guide never shown', 'bad')
       if (Object.values(cols).every((x) => x.done)) { replay.disabled = false; clearInterval(ticking) }
     }

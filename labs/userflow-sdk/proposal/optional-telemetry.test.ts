@@ -1,5 +1,8 @@
 import {setImmediate as nextTurn} from 'timers'
-import {createTelemetry} from '../examples/optional-telemetry/telemetry'
+import {
+  createTelemetry,
+  useRetryScriptUrls
+} from '../examples/optional-telemetry/telemetry'
 
 // Let promise continuations schedule retries before moving the fake clock.
 function settle() {
@@ -211,4 +214,55 @@ test('a stalled dispatch stops local tracking without replay or premature reset'
   page.close()
   expect(sdk.reset).toHaveBeenCalledTimes(1)
   expect(jest.getTimerCount()).toBe(0)
+})
+
+type ScriptHost = {USERFLOWJS_ENV_VARS?: Record<string, unknown>}
+// Read through a function so TypeScript does not narrow the global after delete.
+const envVar = (key: string) => (window as ScriptHost).USERFLOWJS_ENV_VARS?.[key]
+
+test('each retry requests the SDK script from its own URL', async () => {
+  const host = window as ScriptHost
+  delete host.USERFLOWJS_ENV_VARS
+  const {sdk, identify, start} = fixture()
+  const seen: unknown[] = []
+  sdk.load.mockImplementation(async () => {
+    seen.push(envVar('USERFLOWJS_ES2020_URL'))
+    if (seen.length < 3) throw new Error('script failed')
+  })
+  const page = start()
+  await settle()
+  jest.advanceTimersByTime(125)
+  await settle()
+  jest.advanceTimersByTime(250)
+  await settle()
+  // A healthy first attempt keeps the configured URL. Retries never reuse a failed one.
+  expect(seen).toEqual([
+    undefined,
+    'https://js.userflow.com/es2020/userflow.js?retry=1',
+    'https://js.userflow.com/es2020/userflow.js?retry=2'
+  ])
+  expect(envVar('USERFLOWJS_LEGACY_URL')).toBe(
+    'https://js.userflow.com/legacy/userflow.js?retry=2'
+  )
+  expect(identify).toHaveBeenCalledTimes(1)
+  expect(page.snapshot().phase).toBe('ready')
+  page.close()
+  delete host.USERFLOWJS_ENV_VARS
+})
+
+test('retry URLs keep host-configured script URLs and their query', () => {
+  const host: ScriptHost = {
+    USERFLOWJS_ENV_VARS: {
+      USERFLOWJS_BROWSER_TARGET: 'es2020',
+      USERFLOWJS_ES2020_URL: 'https://cdn.example.com/uf.js?v=3'
+    }
+  }
+  useRetryScriptUrls(1, host)
+  useRetryScriptUrls(2, host)
+  expect(host.USERFLOWJS_ENV_VARS).toEqual({
+    USERFLOWJS_BROWSER_TARGET: 'es2020',
+    USERFLOWJS_ES2020_URL: 'https://cdn.example.com/uf.js?v=3&retry=2',
+    USERFLOWJS_LEGACY_URL: 'https://js.userflow.com/legacy/userflow.js?retry=2'
+  })
+  expect(() => useRetryScriptUrls(1, undefined)).not.toThrow()
 })

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sample app · invite screen</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; color: #1d2733; background: #f6f7f9; }
+  .screen { position: relative; height: 100%; display: flex; flex-direction: column; }
+  header { padding: 46px 20px 14px; background: #fff; border-bottom: 1px solid #e6e9ee; display: flex; align-items: center; gap: 10px; }
+  .logo { width: 28px; height: 28px; border-radius: 8px; background: #3d5a80; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  header b { font-size: 16px; }
+  main { flex: 1; padding: 22px 20px; }
+  h1 { font-size: 24px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  .sub { color: #667383; margin: 0 0 22px; }
+  .member { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: #fff; border: 1px solid #e6e9ee; border-radius: 12px; }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; background: #d8dee8; display: grid; place-items: center; font-weight: 600; color: #3d5a80; }
+  .member small { display: block; color: #667383; }
+  .empty { margin: 14px 0 0; padding: 26px 14px; border: 1.5px dashed #cfd6df; border-radius: 12px; text-align: center; color: #8592a3; }
+  #invite { margin-top: 22px; width: 100%; padding: 14px; border: 0; border-radius: 12px; background: #3d5a80; color: #fff; font: 600 16px/1 inherit; font-family: inherit; transition: box-shadow .3s; }
+  #invite.highlight { box-shadow: 0 0 0 4px #fff, 0 0 0 7px #8a96a8; }
+  nav { display: flex; justify-content: space-around; padding: 10px 0 26px; background: #fff; border-top: 1px solid #e6e9ee; color: #8592a3; font-size: 11px; }
+  nav span.on { color: #3d5a80; font-weight: 600; }
+  .guide { position: absolute; left: 16px; right: 16px; top: 380px; padding: 16px; background: #2f3640; color: #fff; border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.25); animation: pop .35s ease-out; }
+  .guide::before { content: ""; position: absolute; top: -8px; left: 50%; margin-left: -8px; border: 8px solid transparent; border-top: 0; border-bottom-color: #2f3640; }
+  .guide-tag { display: inline-block; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #c3cad4; border: 1px solid #59626e; border-radius: 99px; padding: 1px 7px; margin-bottom: 8px; }
+  .guide strong { display: block; font-size: 16px; margin-bottom: 4px; }
+  .guide p { margin: 0 0 12px; color: #dde2e8; font-size: 14px; }
+  .guide-foot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #aab3bf; }
+  .guide button { border: 0; border-radius: 8px; padding: 7px 14px; background: #fff; color: #2f3640; font: 600 13px inherit; font-family: inherit; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+</style>
+</head>
+<body>
+<div class="screen">
+  <header><div class="logo">A</div><b>Acme Projects</b></header>
+  <main>
+    <h1>Your team</h1>
+    <p class="sub">Projects go faster with teammates.</p>
+    <div class="member"><div class="avatar">JD</div><div>Jordan Diaz (you)<small>Owner</small></div></div>
+    <div class="empty">You're the only one here</div>
+    <button id="invite" type="button">Invite</button>
+  </main>
+  <nav><span>Home</span><span>Projects</span><span class="on">Team</span><span>Settings</span></nav>
+</div>
+<script type="module">
+  const params = new URLSearchParams(location.search)
+  const side = params.get('mode') === 'after' ? 'after' : 'before'
+  const run = params.get('run') || String(Date.now())
+  let t0 = performance.now()
+  const t = () => Math.round(performance.now() - t0)
+  let finished = false
+  const post = (msg) => parent.postMessage({demo: true, side, run, ...msg}, location.origin)
+  window.demoLog = (text, kind = 'info') => post({type: 'log', t: t(), text, kind})
+  window.demoDone = (outcome) => { if (!finished) { finished = true; post({type: 'done', t: t(), outcome}) } }
+
+  // The SDK script URL is the documented override. The service worker plays the CDN.
+  const asset = new URL('cdn/userflow.js?run=' + encodeURIComponent(run + '-' + side), location.href).href
+  window.USERFLOWJS_ENV_VARS = {
+    USERFLOWJS_BROWSER_TARGET: params.get('target') === 'legacy' ? 'legacy' : 'es2020',
+    USERFLOWJS_ES2020_URL: asset,
+    USERFLOWJS_LEGACY_URL: asset
+  }
+
+  navigator.serviceWorker?.addEventListener('message', (e) => {
+    if (e.data?.source === 'cdn')
+      demoLog('CDN answered HTTP ' + e.data.status, e.data.status === 200 ? 'ok' : 'bad')
+  })
+
+  let requests = 0
+  new MutationObserver((changes) => {
+    for (const c of changes) for (const tag of c.addedNodes) {
+      if (tag.tagName !== 'SCRIPT' || tag.src !== asset) continue
+      requests++
+      demoLog(requests === 1 ? 'Requesting SDK script' : 'Retry: requesting SDK script again', 'info')
+      tag.addEventListener('error', () => {
+        if (side === 'before') {
+          demoLog('Loader gave up. No retry until the app makes another SDK call', 'bad')
+        } else {
+          demoLog(requests < 3 ? 'Load failed. Recovery schedules a retry' : 'Load failed', 'bad')
+        }
+      }, {once: true})
+    }
+  }).observe(document.head, {childList: true})
+
+  const {default: userflow} = await import('./vendor/loader.js')
+  t0 = performance.now()
+  post({type: 'start', t: 0})
+  demoLog('Screen opened', 'info')
+
+  if (side === 'before') {
+    // Standard integration from the Userflow.js README: init + identify, nothing else on this screen.
+    userflow.init('demo-token')
+    userflow.identify('user-42', {name: 'Jordan Diaz'})
+  } else {
+    // Same two calls, wrapped by the opt-in recovery layer from the reference PR.
+    const {createTelemetry} = await import('./vendor/adapter.js')
+    const flow = createTelemetry(userflow, () => {
+      userflow.init('demo-token')
+      return userflow.identify('user-42', {name: 'Jordan Diaz'})
+    })
+    const poll = setInterval(() => {
+      if (flow.snapshot().phase === 'unavailable') { clearInterval(poll); demoLog('Recovery stopped: SDK unavailable', 'bad'); demoDone('missed') }
+      if (finished) clearInterval(poll)
+    }, 50)
+  }
+
+  // The user sits on a quiet screen. Nothing else calls the SDK.
+  setTimeout(() => {
+    if (finished) return
+    demoLog('3 s on screen. No guide was shown', 'bad')
+    demoDone('missed')
+  }, 3000)
+</script>
+</body>
+</html>

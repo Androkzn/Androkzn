@@ -10,7 +10,7 @@ Two phones open the same team screen, where an onboarding guide should invite th
 | After the 503 | The loader waits for another SDK call. The screen makes none. | A retry about 0.2 s later requests the script again |
 | Result | No guide after 3 s | The stand-in guide appears at about 0.9 s |
 
-Checked in Chrome 159 on macOS.
+Checked in Chrome 159 on macOS and in Safari 27 on an iPhone.
 
 ## What is real
 

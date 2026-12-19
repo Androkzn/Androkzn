@@ -12,7 +12,7 @@ function upstream(file, expected){
 const detector = upstream('detect-browser-target.ts','6f41f46f589bfd574b03d5e3806abe0fe161345c')
 const entry = upstream('userflow.ts','776152c98e8f20f29f920cf18883113c59cb022f')
 const guarded = entry.replace('if (history) {','if (history && !w.__userflowStatePatched) {')
-const strip = s => stripTypeScriptTypes(s).replace(/\bexport function /g,'function ').replace(/^import .*$/mg,'').replace('export default userflow','return userflow')
+const strip = s => stripTypeScriptTypes(s).replace(/[ \t]+$/gm,'').replace(/\bexport function /g,'function ').replace(/^import .*$/mg,'').replace('export default userflow','return userflow')
 const bundle = code => strip(detector)+'\n'+strip(code)
 const out = '/*\n'+read('upstream/LICENSE')+'\n*/\n'+
   'function loadOriginal(window,document,navigator,CustomEvent,console){\n'+bundle(entry)+'\n}\n'+

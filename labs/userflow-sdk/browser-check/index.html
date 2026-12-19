@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Userflow.js · local HTTP recovery check</title>
+<style>
+  body {
+    margin: 3vw auto;
+    width: 94%;
+    max-width: 1170px;
+    font: 16px/1.5 system-ui;
+    color: #17313e;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+  td,
+  th {
+    text-align: left;
+    padding: 10px 8px;
+    border-bottom: 1px solid #ccdadc;
+  }
+  th {
+    background: #edf5f5;
+  }
+  h1,
+  h2 {
+    letter-spacing: -0.03em;
+  }
+  small {
+    color: #495868;
+  }
+  iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 1px;
+    border: 0;
+    opacity: 0;
+  }
+  button {
+    padding: 9px 18px;
+    font: inherit;
+  }
+  #done {
+    padding: 9px 0;
+    font-weight: 700;
+  }
+  td:last-child {
+    font-weight: 700;
+  }
+</style>
+<h1>Userflow.js 2.14.0 · Same-URL recovery check</h1>
+<p>
+  Each frame loads a local stand-in through the public loader. All attempts in a frame use the same
+  URL and <code>Cache-Control: no-store</code>. No requests go to Userflow.
+</p>
+<div style="overflow-x: auto">
+  <table>
+    <thead>
+      <tr>
+        <th>Target</th>
+        <th>Case</th>
+        <th>HTTP sequence</th>
+        <th>Requests</th>
+        <th>Scripts</th>
+        <th>Attempts</th>
+        <th>Errors</th>
+        <th>Loads</th>
+        <th>Init</th>
+        <th>Exec</th>
+        <th>Identify</th>
+        <th>Final phase</th>
+        <th>Time</th>
+        <th>Matched</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+<p id="done">Running six independent tests…</p>
+<p><small id="ua"></small></p>
+<p>
+  Recover serves HTTP 503 once and HTTP 200 if a second request reaches the server. Blocked
+  simulates persistent HTTP 503 responses. Healthy always serves HTTP 200. Repeated script
+  insertions do not guarantee another request.
+</p>
+<button onclick="location.reload()">Fresh session</button>
+<script>
+  // Each frame runs one trial. Check the source window and origin before accepting a result.
+  const session = 'SESSION_UUID'
+  const trials = new Map()
+  const ua = document.getElementById('ua')
+  ua.textContent = navigator.userAgent + ' · ' + session
+  const render = (row, fields) => {
+    row.replaceChildren()
+    for (const value of fields) row.insertCell().textContent = String(value)
+  }
+  let count = 0
+  addEventListener('message', (e) => {
+    if (e.origin !== location.origin) return
+    const trial = trials.get(e.data?.suffix)
+    if (!trial || trial.win !== e.source || trial.done) return
+    trial.done = true
+    const { target, scenario, row } = trial
+    const { statuses, state, snapshot, elapsed, message } = e.data
+    if (message) render(row, [target, scenario, message])
+    else {
+      const expected = { recover: [503, 200], healthy: [200], blocked: [503, 503, 503] }[scenario]
+      const success = Number(scenario !== 'blocked')
+      const phase = success ? 'ready' : 'unavailable'
+      const pass =
+        statuses.join() === expected.join() &&
+        state.insertions === expected.length &&
+        snapshot.attempts === expected.length &&
+        state.loads === success &&
+        state.errors === expected.length - success &&
+        state.inits === success &&
+        state.identifies === success &&
+        state.executions === success &&
+        snapshot.phase === phase &&
+        state.types.every((t) => t === target)
+      if (pass) count++
+      render(row, [
+        target,
+        scenario,
+        statuses.join(' → '),
+        statuses.length,
+        state.insertions,
+        snapshot.attempts,
+        state.errors,
+        state.loads,
+        state.inits,
+        state.executions,
+        state.identifies,
+        snapshot.phase,
+        elapsed + ' ms',
+        pass ? 'Yes' : 'No'
+      ])
+      row.lastChild.style.color = pass ? '#006954' : '#b8491c'
+    }
+    const n = Array.from(trials.values()).filter((x) => x.done).length
+    document.getElementById('done').textContent =
+      n + '/6 finished · ' + count + ' matched expected HTTP sequence and outcome'
+  })
+  // If the frame itself cannot load, show which trial failed to respond.
+  setTimeout(() => {
+    if (Array.from(trials.values()).every((t) => t.done)) return
+    for (const trial of trials.values()) {
+      if (trial.done) continue
+      trial.done = true
+      render(trial.row, [trial.target, trial.scenario, 'No response after 12 seconds'])
+    }
+    document.getElementById('done').textContent = 'Timed out. Start a fresh session to rerun.'
+  }, 12000)
+  for (const scenario of ['recover', 'healthy', 'blocked'])
+    for (const target of ['module', 'classic']) {
+      const suffix = [session, target, scenario + '.js'].join('/')
+      const row = document.querySelector('tbody').insertRow()
+      render(row, [target, scenario, 'Running…'])
+      const frame = document.createElement('iframe')
+      frame.src = '/frame/' + suffix
+      document.body.append(frame)
+      trials.set(suffix, { target, scenario, row, win: frame.contentWindow })
+    }
+</script>

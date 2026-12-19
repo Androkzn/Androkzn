@@ -4,20 +4,31 @@ Independent integration study for Userflow.js by Andrei Tekhtelev. Built with AI
 
 ## Reproduce
 
-Use Node 24 from this directory. No npm install. The test runner strips TypeScript types at runtime. It does not run a type checker or Jest.
+Use Node 24 from this directory. No npm install. The test runner strips TypeScript types at runtime. TypeScript and Jest run separately in the [review branch workflow](https://github.com/Androkzn/Androkzn/actions/runs/50433086927).
 
 ```sh
 node lab/check.mjs
 node lab/build.mjs
+node lab/build-live.mjs
+node verify-model.mjs
+node exact-timing.mjs
+node verify-adapter.mjs
 ```
 
-The first command verifies two source blobs, runs the deterministic experiments and assertions, and replaces out/results.json. The second embeds the source and saved results in the HTML. The lab uses the original loader implementation in a function scope with injected browser primitives. A separate one-line variant is used only in the navigation test. No third-party CDN code runs.
+The first command verifies two source blobs, runs the deterministic experiments and assertions, and replaces out/results.json. The two build commands embed the source and saved results into standalone HTML and the live browser engine. Node 24 may print an experimental warning about stripping TypeScript types. The lab uses the original loader implementation in a function scope with injected browser primitives. A separate one-line variant is used only in the navigation test. No third-party CDN code runs.
 
 ## Browser verification
 
 The [live page](live/index.html) runs the same seeded calculations in a worker with a main-thread fallback. The chart also retains individual readiness times to show the count at any selected cutoff. The comparison checks the saved Node summaries for the selected scenario. A match confirms reproducibility within the model. Node and the browser use the same underlying experiment.
 
 A separate check in [engine.js](live/engine.js) runs the pinned loader in a detached HTML document. It verifies one shared script element, cleanup after a synthetic error, a warning, one queued event remaining, and a new explicit attempt that resolves on a synthetic load event. The URL overrides point to about:blank. There is no network failure injection into a live customer page, no CDN download and no assumption about the private runtime draining the queue.
+
+## Independent cross-checks
+
+- [Timing and UI data](verify-model.mjs) computes expected readiness times directly with integer arithmetic, including the same pseudorandom generator. It checks both engine paths twice in Node. Seven outage durations × 49 cutoffs × two schedules × two paths × two runs give 2,744 count comparisons. This tests the numbers driving the chart. Rendering and controls need their own browser check.
+- [All delay pairs](exact-timing.mjs) removes the dependence on a particular seed. For a 750 ms outage there are 31,250 short-wait pairs and 180,000 longer-wait pairs. If the integer waits are uniform and independent, short waits give 54.8% ready by both cutoffs. Longer waits give 0% by 1.1 s and 96.0994% by 2 s. The first lead for longer waits occurs at 1,698 ms. With the fixed sample of 1,000 sessions per schedule the respective figures are 55.2%, 0% and 96.0%. The conclusion depends on the timing assumptions.
+- [Adapter stress test](verify-adapter.mjs) injects synchronous errors, rejections, hangs, event bursts and repeated closes across 1,000 seeded virtual sessions. It checks queue and concurrency limits, ordering, teardown, bounded attempts and settlement. All 366,572 local event promises settled in this run. The stub received 20,084 dispatches. Neither figure measures delivery to a real backend.
+- [Same-URL HTTP test](browser-check/README.md) runs the pinned loader and proposed integration against a local server. Chrome 156 on Linux matched six scenarios in each of two fresh runs. With a 503 followed by a 200, both classic and module script paths made two HTTP requests and initialized and identified once. An always-failing 503 produced three requests and no identification. The full hosted SDK, CDN, caching and other browser engines remain untested.
 
 ## Why this case
 
@@ -40,7 +51,7 @@ The design question is who owns recovery and how much optional work is appropria
 1. **01-startup-example.patch** adds a load contract test and the optional host example. No changes to the default SDK production bundle. The example lives in proposal/telemetry.ts. The application must choose the telemetry that can be skipped. The user-interface path should never await optional analytics.
 2. **02-history-guard.patch** is a separate candidate for independent bundle evaluations in the same window. It checks the existing marker before wrapping pushState and replaceState. In the Node EventTarget and history fixture, evaluating two loader copies followed by one history call generated two local notifications before the change and one after it. Ordinary module imports typically share a cache. No conclusion about duplicate analytics or network activity follows. If someone replaces the methods later, the global marker can become stale. Verify this with the owning router before adoption.
 
-Both patches were checked with git apply --check against the pinned files. They are proposals. No upstream PR was opened. Run the repository's own type checks, Jest suite and browser staging tests before merging. The new Jest tests use its existing Jest 26 jsdom environment, which was not executed here.
+Both patches were checked with git apply --check against the pinned files. They are proposals. No upstream PR was opened. The [startup PR](https://github.com/Androkzn/Androkzn/pull/1) targets a pinned copy in my repository. Its [CI run](https://github.com/Androkzn/Androkzn/actions/runs/50433086927) passed the original 12 tests and 12 additional Jest tests, strict type checks on the proposed integration and tests, and a build. The History API patch is outside that CI run. The startup example still needs testing with the real hosted runtime in staging.
 
 ## Staging decision
 

@@ -68,7 +68,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 function loadOriginal(window,document,navigator,CustomEvent,console){
-                                        
+
 
 /**
  * Returns `es2020` if the browser supports ES2020 features, `legacy` otherwise.
@@ -133,210 +133,210 @@ function detectBrowserTarget(agent        )                {
   return 'legacy'
 }
 
-                                              
+
 
 
 // `userflow` lives on the `window` object
-                                             
-                     
 
-                                                
-                                                       
 
-                                           
-                                 
- 
+
+
+
+
+
+
+
 
 // userflow.js API
-                           
-                   
 
-                           
 
-                               
 
-             
-                   
-                            
-                          
-                    
 
-                      
-                            
-                          
-                    
 
-                                                                               
 
-          
-                    
-                            
-                       
-                    
 
-                                                                             
 
-        
-                 
-                                 
-                       
-                  
 
-                             
 
-                                                                  
 
-     
-                                    
-     
-                                                                      
 
-     
-                                    
-     
-                                                                      
 
-                             
 
-     
-                                     
-     
-                                  
 
-                                   
 
-                                
 
-                                 
 
-                                  
 
-                                                            
 
-                                                          
 
-                   
 
-                     
 
-                                                    
-                                                                 
 
-                                                    
-                                                                  
 
-                                                                  
 
-                      
-                        
-                                      
-         
 
-                                                                         
 
-                                                                 
 
-                                                                               
 
-                                                            
 
-                              
-                          
-                          
-         
 
-                                                           
 
-                                                             
 
-                                                                               
 
-                      
 
-                                         
 
-                                                      
 
-                                                              
 
-                                         
 
-                                                                    
 
-                       
 
-                           
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // Helper types for userflow.js API
-                             
-                                                          
- 
 
-                                                                    
-                                                                   
 
-                           
-                              
-                                   
-                       
-                            
-                                 
-                                  
-                                 
-                               
- 
 
-                                                                              
 
-                               
-                    
- 
 
-                               
-                    
-                         
- 
 
-                                  
-                                                               
- 
 
-                                
-                              
-                               
- 
 
-                               
-                    
- 
 
-                               
-                
- 
 
-                                      
-                 
-                       
-                                       
-                                 
- 
 
-                         
-              
-                
-                 
-               
- 
 
-                                                             
 
-                                                  
 
-                    
-                     
-                          
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // If window.userflow has not been initalized yet, then stub all its methods, so
 // it can be used immediately, and load the Userflow.js script from CDN.
@@ -419,7 +419,7 @@ if (!userflow) {
       }
       return loadPromise
     }
-  }            
+  }
 
   // Initialize the queue, which will be flushed by Userflow.js when it loads
   var q = (w.USERFLOWJS_QUEUE = w.USERFLOWJS_QUEUE || [])
@@ -429,30 +429,30 @@ if (!userflow) {
    */
   var stubVoid = function (
     // eslint-disable-next-line es5/no-rest-parameters
-    method                                                     
+    method
   ) {
     userflow [method] = function () {
       var args = Array.prototype.slice.call(arguments)
       userflow .load()
       q.push([method, null, args])
-    }       
+    }
   }
 
   // Helper to stub promise-returning methods that should be queued
   var stubPromise = function (
     // eslint-disable-next-line es5/no-rest-parameters
-    method                                                              
+    method
   ) {
     userflow [method] = function () {
       var args = Array.prototype.slice.call(arguments)
       userflow .load()
-      var deferred          
+      var deferred
       var promise = new Promise      (function (resolve, reject) {
         deferred = {resolve: resolve, reject: reject}
       })
       q.push([method, deferred , args])
       return promise
-    }       
+    }
   }
 
   // Helper to stub methods that MUST return a value synchronously, and
@@ -460,7 +460,7 @@ if (!userflow) {
   // loaded.
   var stubDefault = function (
     method                                      ,
-    returnValue     
+    returnValue
   ) {
     userflow [method] = function () {
       return returnValue
@@ -516,11 +516,11 @@ if (!userflow) {
   stubDefault('isIdentified', false)
 }
 
-return userflow 
+return userflow
 
 }
 function loadGuarded(window,document,navigator,CustomEvent,console){
-                                        
+
 
 /**
  * Returns `es2020` if the browser supports ES2020 features, `legacy` otherwise.
@@ -585,210 +585,210 @@ function detectBrowserTarget(agent        )                {
   return 'legacy'
 }
 
-                                              
+
 
 
 // `userflow` lives on the `window` object
-                                             
-                     
 
-                                                
-                                                       
 
-                                           
-                                 
- 
+
+
+
+
+
+
+
 
 // userflow.js API
-                           
-                   
 
-                           
 
-                               
 
-             
-                   
-                            
-                          
-                    
 
-                      
-                            
-                          
-                    
 
-                                                                               
 
-          
-                    
-                            
-                       
-                    
 
-                                                                             
 
-        
-                 
-                                 
-                       
-                  
 
-                             
 
-                                                                  
 
-     
-                                    
-     
-                                                                      
 
-     
-                                    
-     
-                                                                      
 
-                             
 
-     
-                                     
-     
-                                  
 
-                                   
 
-                                
 
-                                 
 
-                                  
 
-                                                            
 
-                                                          
 
-                   
 
-                     
 
-                                                    
-                                                                 
 
-                                                    
-                                                                  
 
-                                                                  
 
-                      
-                        
-                                      
-         
 
-                                                                         
 
-                                                                 
 
-                                                                               
 
-                                                            
 
-                              
-                          
-                          
-         
 
-                                                           
 
-                                                             
 
-                                                                               
 
-                      
 
-                                         
 
-                                                      
 
-                                                              
 
-                                         
 
-                                                                    
 
-                       
 
-                           
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // Helper types for userflow.js API
-                             
-                                                          
- 
 
-                                                                    
-                                                                   
 
-                           
-                              
-                                   
-                       
-                            
-                                 
-                                  
-                                 
-                               
- 
 
-                                                                              
 
-                               
-                    
- 
 
-                               
-                    
-                         
- 
 
-                                  
-                                                               
- 
 
-                                
-                              
-                               
- 
 
-                               
-                    
- 
 
-                               
-                
- 
 
-                                      
-                 
-                       
-                                       
-                                 
- 
 
-                         
-              
-                
-                 
-               
- 
 
-                                                             
 
-                                                  
 
-                    
-                     
-                          
- 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 // If window.userflow has not been initalized yet, then stub all its methods, so
 // it can be used immediately, and load the Userflow.js script from CDN.
@@ -871,7 +871,7 @@ if (!userflow) {
       }
       return loadPromise
     }
-  }            
+  }
 
   // Initialize the queue, which will be flushed by Userflow.js when it loads
   var q = (w.USERFLOWJS_QUEUE = w.USERFLOWJS_QUEUE || [])
@@ -881,30 +881,30 @@ if (!userflow) {
    */
   var stubVoid = function (
     // eslint-disable-next-line es5/no-rest-parameters
-    method                                                     
+    method
   ) {
     userflow [method] = function () {
       var args = Array.prototype.slice.call(arguments)
       userflow .load()
       q.push([method, null, args])
-    }       
+    }
   }
 
   // Helper to stub promise-returning methods that should be queued
   var stubPromise = function (
     // eslint-disable-next-line es5/no-rest-parameters
-    method                                                              
+    method
   ) {
     userflow [method] = function () {
       var args = Array.prototype.slice.call(arguments)
       userflow .load()
-      var deferred          
+      var deferred
       var promise = new Promise      (function (resolve, reject) {
         deferred = {resolve: resolve, reject: reject}
       })
       q.push([method, deferred , args])
       return promise
-    }       
+    }
   }
 
   // Helper to stub methods that MUST return a value synchronously, and
@@ -912,7 +912,7 @@ if (!userflow) {
   // loaded.
   var stubDefault = function (
     method                                      ,
-    returnValue     
+    returnValue
   ) {
     userflow [method] = function () {
       return returnValue
@@ -968,21 +968,21 @@ if (!userflow) {
   stubDefault('isIdentified', false)
 }
 
-return userflow 
+return userflow
 
 }
 // Optional app-side policy for disposable analytics on one authenticated page.
 // Nothing here changes Userflow.js or reads its private queue.
-            
-                       
-                                    
-               
- 
-              
-               
-                  
-                                               
- 
+
+
+
+
+
+
+
+
+
+
 const browserClock        = {
   now: () => performance.now(),
   random: Math.random,
@@ -991,13 +991,26 @@ const browserClock        = {
     return () => clearTimeout(timer)
   }
 }
-                                                                                               
-                                                                             
-                                                                           
+
+
+
+
+
+
+
+
+
+
 const policy = {
-  capacity: 64, ttlMs: 2000, deadlineMs: 5000, attempts: 3,
-  retryBaseMs: 250, concurrency: 4, drainIntervalMs: 16, trackTimeoutMs: 5000
-}         
+  capacity: 64,
+  ttlMs: 2000,
+  deadlineMs: 5000,
+  attempts: 3,
+  retryBaseMs: 250,
+  concurrency: 4,
+  drainIntervalMs: 16,
+  trackTimeoutMs: 5000
+}
 
 function createTelemetry(
   sdk     ,
@@ -1007,18 +1020,35 @@ function createTelemetry(
   profile                     = 'short'
 ) {
   let phase        = 'loading'
-  let attempts = 0, highWater = 0, resetErrors = 0
+  let attempts = 0,
+    highWater = 0,
+    resetErrors = 0
   let initialized = false
-  let cancelRetry                          
-  let cancelPump                          
+  let cancelRetry
+  let cancelPump
   const queue         = []
   const inFlight = new Map                  ()
   const start = clock.now()
-  const cancelDeadline = clock.after(policy.deadlineMs, () => stop('unavailable'))
+  const cancelDeadline = clock.after(policy.deadlineMs, () =>
+    stop('unavailable')
+  )
+
+  async function resetSession() {
+    try {
+      await sdk.reset()
+    } catch {
+      resetErrors++
+    }
+  }
 
   function stop(reason                          ) {
-    if (phase === 'closed' || (phase === 'unavailable' && reason === 'unavailable')) return
-    const shouldReset = initialized && (reason === 'closed' || phase === 'identifying')
+    if (
+      phase === 'closed' ||
+      (phase === 'unavailable' && reason === 'unavailable')
+    )
+      return
+    const shouldReset =
+      initialized && (reason === 'closed' || phase === 'identifying')
     phase = reason
     cancelDeadline()
     cancelRetry?.()
@@ -1032,22 +1062,31 @@ function createTelemetry(
     inFlight.clear()
     if (shouldReset) {
       initialized = false
-      try { sdk.reset() } catch { resetErrors++ }
+      void resetSession()
     }
   }
 
   function expire() {
     const cut = clock.now() - policy.ttlMs
-    while (queue.length && queue[0].born <= cut) queue.shift() .settle('expired')
+    while (queue.length && queue[0].born <= cut)
+      queue.shift() .settle('expired')
   }
   function schedule() {
-    if (phase !== 'ready' || cancelPump || !queue.length || inFlight.size >= policy.concurrency) return
+    if (
+      phase !== 'ready' ||
+      cancelPump ||
+      !queue.length ||
+      inFlight.size >= policy.concurrency
+    )
+      return
     cancelPump = clock.after(policy.drainIntervalMs, () => {
       cancelPump = undefined
       pump()
     })
   }
   function dispatch(item      ) {
+    // A previous synchronous track call can use up the remaining lifetime.
+    if (clock.now() - item.born >= policy.ttlMs) return item.settle('expired')
     const cancel = clock.after(policy.trackTimeoutMs, () => stop('unavailable'))
     inFlight.set(item, cancel)
     function finish(outcome         ) {
@@ -1057,8 +1096,13 @@ function createTelemetry(
       schedule()
     }
     try {
-      sdk.track(item.name).then(() => finish('ok'), () => finish('unknown'))
-    } catch { finish('unknown') }
+      sdk.track(item.name).then(
+        () => finish('ok'),
+        () => finish('unknown')
+      )
+    } catch {
+      finish('unknown')
+    }
   }
   function pump() {
     expire()
@@ -1081,14 +1125,21 @@ function createTelemetry(
       // Equal jitter, retry only explicit loader failures. A hung load has one deadline.
       const base = profile === 'spread' ? 600 : policy.retryBaseMs
       const delay = base * 2 ** (attempts - 1)
-      cancelRetry = clock.after(Math.floor(delay * (1 + clock.random()) / 2), begin)
+      cancelRetry = clock.after(
+        Math.floor((delay * (1 + clock.random())) / 2),
+        begin
+      )
       return
     }
     if (phase !== 'loading') return
     if (clock.now() - start >= policy.deadlineMs) return stop('unavailable')
     phase = 'identifying'
     initialized = true
-    try { await identify() } catch { return stop('unavailable') }
+    try {
+      await identify()
+    } catch {
+      return stop('unavailable')
+    }
     if (phase !== 'identifying') return
     if (clock.now() - start >= policy.deadlineMs) return stop('unavailable')
     cancelDeadline()
@@ -1097,17 +1148,28 @@ function createTelemetry(
   }
 
   function record(name        )                   {
-    if (phase === 'closed' || phase === 'unavailable') return Promise.resolve(phase)
+    if (phase === 'closed' || phase === 'unavailable') {
+      return Promise.resolve(phase)
+    }
     // Keep only short event names, no user attributes or arbitrary payloads.
-    if (typeof name !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(name)) return Promise.resolve('invalid')
+    if (typeof name !== 'string' || !/^[a-z][a-z0-9_]{0,63}$/.test(name))
+      return Promise.resolve('invalid')
     expire()
     const depth = queue.length + inFlight.size
     if (depth >= policy.capacity) return Promise.resolve('overflow')
     highWater = Math.max(highWater, depth + 1)
     return new Promise         (settle => {
-      const item = { name, born: clock.now(), settle }
-      if (phase === 'ready' && !queue.length && inFlight.size < policy.concurrency) dispatch(item)
-      else { queue.push(item); schedule() }
+      const item = {name, born: clock.now(), settle}
+      if (
+        phase === 'ready' &&
+        !queue.length &&
+        inFlight.size < policy.concurrency
+      )
+        dispatch(item)
+      else {
+        queue.push(item)
+        schedule()
+      }
     })
   }
 
@@ -1115,7 +1177,14 @@ function createTelemetry(
   return {
     record,
     close: () => stop('closed'),
-    snapshot: () => ({ phase, attempts, highWater, waiting: queue.length, active: inFlight.size, resetErrors })
+    snapshot: () => ({
+      phase,
+      attempts,
+      highWater,
+      waiting: queue.length,
+      active: inFlight.size,
+      resetErrors
+    })
   }
 }
 
@@ -1273,7 +1342,7 @@ function navigation(loader, copies, op, win) {
 }
 
 // All clients fail twice. Only the delay distribution changes.
-// Both use the same expected backoff (75% of the exponential ceiling).
+// Both target 75% of the ceiling before integer rounding.
 async function fleet(size = 1000, jitter = true) {
   const bins = new Map()
   for (let i = 1; i <= size; i++) {
@@ -1295,7 +1364,7 @@ async function fleet(size = 1000, jitter = true) {
 // Matched virtual clients with no additional calls after page entry.
 // The client issues one optional event at t=0. Readiness is an identity stub,
 // never a claim about a real guide or end-user activation.
-async function sweep(size, profile, downUntil) {
+async function sweep(size, profile, downUntil, keepTimes = false) {
   const times = []
   let early = 0, attempts = 0
   for(let i = 1; i <= size; i++) {
@@ -1310,7 +1379,7 @@ async function sweep(size, profile, downUntil) {
     attempts += ctx.attempts.length
   }
   times.sort((a,b)=>a-b)
-  return {size, profile, downUntil, attempts, ready:times.length, early,
+  return {...(keepTimes ? {times} : {}), size, profile, downUntil, attempts, ready:times.length, early,
     by1100:times.filter(t=>t<=1100).length, by2000:times.filter(t=>t<=2000).length,
     p50:times[Math.ceil(times.length*0.50)-1] ?? null, p95:times[Math.ceil(times.length*0.95)-1] ?? null}
 }
@@ -1329,14 +1398,14 @@ const bar=(value,total)=>'<div class="bar"><i style="width:'+100*value/total+'%"
 const options=[0,250,500,750,1000,1500,2000]
 function recovery(rows){
   const [a,b]=rows
-  let text=heading('Same three attempts, different timing')+'<label>Outage &nbsp;<select id="duration">'+options.map(x=>'<option value="'+x+'" '+(duration===x?'selected':'')+'>'+x+' ms</option>').join('')+'</select></label></div>'
-  text+='<div class="cards">'+rows.map((r,i)=>'<div class="card"><div class="row"><b>'+(i?'Wider spacing':'Short spacing')+'</b><small>Base '+(i?600:250)+' ms</small></div><div class="big">'+fmt(r.ready)+' <span>/ 1,000 ready</span></div>'+bar(r.ready,1000)+line('Ready by 1.1 s',fmt(r.by1100))+line('Ready by 2.0 s',fmt(r.by2000))+line('First event accepted by stub',fmt(r.early))+line('First event expired after recovery',fmt(r.ready-r.early))+line('p95 time to ready',r.p95===null?'—':fmt(r.p95)+' ms')+'</div>').join('')+'</div>'
-  let msg = b.ready>a.ready ? 'Wider spacing recovers '+fmt(b.ready-a.ready)+' additional sessions. '+fmt(b.ready-b.early)+' of the recovered sessions miss the first event because it expires before dispatch.' :
+  let text=heading('Up to three attempts, different timing')+'<label>Outage &nbsp;<select id="duration">'+options.map(x=>'<option value="'+x+'" '+(duration===x?'selected':'')+'>'+x+' ms</option>').join('')+'</select></label></div>'
+  text+='<div class="cards">'+rows.map((r,i)=>'<div class="card"><div class="row"><b>'+(i?'Wider spacing':'Short spacing')+'</b><small>Base '+(i?600:250)+' ms</small></div><div class="big">'+fmt(r.ready)+' <span>/ 1,000 ready</span></div>'+bar(r.ready,1000)+line('Ready by 1.1 s',fmt(r.by1100))+line('Ready by 2.0 s',fmt(r.by2000))+line('First event accepted by stub',fmt(r.early))+line('First event expired in ready sessions',fmt(r.ready-r.early))+line('p95 time to ready',r.p95===null?'—':fmt(r.p95)+' ms')+'</div>').join('')+'</div>'
+  let msg = b.ready>a.ready ? 'Wider spacing recovers '+fmt(b.ready-a.ready)+' additional sessions. In '+fmt(b.ready-b.early)+' of its '+fmt(b.ready)+' ready sessions, the first event expires before dispatch.' :
     !a.ready ? 'Both schedules exhaust their attempts before recovery. The demo stops retrying for this page.' :
     duration===0 ? 'Both reach readiness on the first attempt. The simulated load and identity delays add up to 120 ms.' :
     'Both reach all sessions. Compare p95 readiness and the number of script insertions ('+fmt(a.attempts)+' versus '+fmt(b.attempts)+').'
-  if(duration===750)msg='If the user leaves at 1.1 s, short spacing wins. At 2 s, wider spacing wins. The screen dwell time changes the engineering decision.'
-  text+=summary(msg)+note('1,000 synthetic sessions per schedule. Attempts started before recovery fail after 100 ms. Successful loads take 100 ms, then identity takes 20 ms. One event at entry expires after 2 s. Percentiles include ready sessions only.')
+  if(duration===750)msg='By 1.1 s, short waits lead by '+fmt(a.by1100-b.by1100)+' sessions. By 2 s, wider spacing leads by '+fmt(b.by2000-a.by2000)+'. One session becomes ready at exactly 2 s, when its first event expires.'
+  text+=summary(msg)+note('1,000 synthetic sessions per schedule. Attempts started before recovery fail after 100 ms. Successful loads take 100 ms, then identity takes 20 ms. Readiness includes the cutoff. The event at entry expires at age 2 s. Percentiles include ready sessions only.')
   scene.innerHTML=text
   document.getElementById('duration').onchange=e=>{duration=Number(e.target.value);render()}
 }
@@ -1345,7 +1414,7 @@ function pressure(rows){
   const labels=['Direct calls','Load first, skip early events','Bounded buffer']
   rows.forEach((r,i)=>{html+='<tr><td>'+labels[i]+'</td><td>'+r.scripts+'</td><td>'+fmt(r.peakEvents)+'</td><td>'+fmt(r.pending)+'</td></tr>'})
   const r=rows[2]
-  html+='</tbody></table>'+summary('No event succeeds during a permanent outage. The bounded policy reports '+r.overflow+' overflows and '+r.unavailable+' unavailable outcomes. The load-first policy skips all 1,000 events.')+note('Every script insertion fails 100 ms later. Inputs stop at 10 s. Pending results are counted at 16 s. The direct queue also contains init and identify. A script insertion is a local attempt, not a count of HTTP requests.')
+  html+='</tbody></table>'+summary('No event succeeds during a permanent outage. The bounded policy reports '+r.overflow+' overflows and '+r.unavailable+' unavailable outcomes. The load-first policy skips all 1,000 events.')+note('Every script insertion fails 100 ms later. Inputs stop at 10 s. Pending results are counted at 16 s. The direct queue also contains init and identify. Script insertions count local attempts. HTTP traffic was not measured.')
   html+='<div style="margin-top:18px">'+note('Short outage control · When service returns at 500 ms, the same retries with and without buffering reach identity at 725 ms in seed 19. The stub accepts 20 of 20 events with buffering and 18 of 20 without it at two events per second.')+'</div>'
   scene.innerHTML=html
 }
@@ -1353,7 +1422,7 @@ function waves(rows){
   scene.innerHTML=heading('How concentrated are the retries?')+'<span class="tag">1,000 clients · 25 ms bins</span></div><div class="cards">'+rows.map((r,i)=>{
     const bins=new Map(r.bins)
     return '<div class="card"><b>'+(i?'Randomized delay':'Fixed delay')+'</b><div class="big">'+r.peak+' <span>peak retries / bin</span></div><div class="plot" aria-hidden="true">'+Array.from({length:40},(_,j)=>'<i style="height:'+(bins.get(25*j)||0)/10+'%"></i>').join('')+'</div><div class="plotscale"><span>0 ms</span><span>1,000 ms</span></div>'+line('Total retries',fmt(r.retries))+'</div>'
-  }).join('')+'</div>'+summary('Randomizing each wait reduces the busiest retry window by '+(100*(1-rows[1].peak/rows[0].peak)).toFixed(1)+'% in this synchronized start. The initial burst and total retry count stay the same.')+note('Both schedules use the same expected delay. Each client fails twice and succeeds on attempt three. The plot excludes the simultaneous first attempts. These are two proposed scheduling policies.')
+  }).join('')+'</div>'+summary('Randomizing each wait reduces the busiest retry window by '+(100*(1-rows[1].peak/rows[0].peak)).toFixed(1)+'% in this synchronized start. The initial burst and total retry count stay the same.')+note('Both target 75% of each delay ceiling on average before rounding down. Each client fails twice and succeeds on attempt three. The plot excludes the simultaneous first attempts. These are two proposed scheduling policies.')
 }
 function render(){
   ++version

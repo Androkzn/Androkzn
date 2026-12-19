@@ -45,3 +45,16 @@ td,th{text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid
 @media(max-width:735px){.impact{grid-template-columns:1fr;gap:19px;padding:20px 0}.actions{margin:0 -6px -6px;padding:9px}.portrait{width:35px;height:35px}a.git{padding:7px;gap:5px}.presets button{min-height:36px}.actions{flex-direction:column;align-items:stretch}.receipt{min-height:64px}nav{justify-content:space-between;gap:5px}.side input{min-height:26px}header{margin-bottom:15px}.control select{font-size:1rem}}
 @media(max-width:360px){a.git span{font-size:0}a.git span:after{content:"GitHub";font-size:.85rem}article{padding:12px 9px}nav button{font-size:.8rem}}
 @media(prefers-reduced-motion:reduce){.actions{transition:none}}
+
+.review-links{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+a.pr{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ink);background:var(--ink);color:white;text-decoration:none;font-weight:600;font-size:.92rem;min-height:40px;padding:8px 14px;border-radius:8px}
+a.pr:hover{background:#205258}header a:focus-visible{outline:3px solid #df9859;outline-offset:3px}
+@media(max-width:735px){
+ header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+ .review-links{display:contents}
+ .review-links .pr{grid-column:1/-1;min-height:42px}
+ .eyebrow{line-height:1.5;letter-spacing:.055em}
+ h1{text-wrap:balance}
+}
+@media(max-width:400px){a.git span{display:none}a.git{padding:8px 12px}}
+#status.pending{color:var(--muted)} .loading a{font-weight:600} @media(max-width:360px){td,th{font-size:.8rem;padding-inline:2px}}

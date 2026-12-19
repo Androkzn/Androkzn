@@ -152,7 +152,7 @@ function navigation(loader, copies, op, win) {
 }
 
 // All clients fail twice. Only the delay distribution changes.
-// Both use the same expected backoff (75% of the exponential ceiling).
+// Both target 75% of the ceiling before integer rounding.
 async function fleet(size = 1000, jitter = true) {
   const bins = new Map()
   for (let i = 1; i <= size; i++) {
@@ -174,7 +174,7 @@ async function fleet(size = 1000, jitter = true) {
 // Matched virtual clients with no additional calls after page entry.
 // The client issues one optional event at t=0. Readiness is an identity stub,
 // never a claim about a real guide or end-user activation.
-async function sweep(size, profile, downUntil) {
+async function sweep(size, profile, downUntil, keepTimes = false) {
   const times = []
   let early = 0, attempts = 0
   for(let i = 1; i <= size; i++) {
@@ -189,7 +189,7 @@ async function sweep(size, profile, downUntil) {
     attempts += ctx.attempts.length
   }
   times.sort((a,b)=>a-b)
-  return {size, profile, downUntil, attempts, ready:times.length, early,
+  return {...(keepTimes ? {times} : {}), size, profile, downUntil, attempts, ready:times.length, early,
     by1100:times.filter(t=>t<=1100).length, by2000:times.filter(t=>t<=2000).length,
     p50:times[Math.ceil(times.length*0.50)-1] ?? null, p95:times[Math.ceil(times.length*0.95)-1] ?? null}
 }

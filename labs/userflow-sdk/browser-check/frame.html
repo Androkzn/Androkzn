@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<meta charset="utf-8" />
+<title>Isolated public loader trial</title>
+<script type="module">
+  const suffix = location.pathname.slice('/frame/'.length)
+  const target = suffix.split('/')[1]
+  const asset = new URL('/asset/' + suffix, location.origin).href
+  const state = (window.caseState = {
+    executions: 0,
+    inits: 0,
+    identifies: 0,
+    tracks: 0,
+    resets: 0,
+    insertions: 0,
+    types: [],
+    loads: 0,
+    errors: 0
+  })
+  const tell = (payload) => parent.postMessage({ suffix, ...payload }, location.origin)
+  window.USERFLOWJS_ENV_VARS = {
+    USERFLOWJS_BROWSER_TARGET: target === 'module' ? 'es2020' : 'legacy',
+    USERFLOWJS_ES2020_URL: asset,
+    USERFLOWJS_LEGACY_URL: asset
+  }
+  // Count insertions independently from the server, including failed tags the loader removes.
+  const watch = new MutationObserver((changes) => {
+    for (const change of changes)
+      for (const tag of change.addedNodes)
+        if (tag.tagName === 'SCRIPT' && tag.src === asset) {
+          // Listen on the element itself. A script load need not reach Window.
+          tag.addEventListener('load', () => state.loads++, { once: true })
+          tag.addEventListener('error', () => state.errors++, { once: true })
+          state.insertions++
+          state.types.push(tag.type || 'classic')
+        }
+  })
+  watch.observe(document.head, { childList: true })
+  try {
+    const [{ default: sdk }, { createTelemetry }] = await Promise.all([
+      import('/loader.js'),
+      import('/adapter.js')
+    ])
+    const flow = createTelemetry(sdk, () => {
+      sdk.init('local-fake')
+      return sdk.identify('trial')
+    })
+    // No tracking or further API calls from the host. Only the integration owns retries.
+    const start = performance.now()
+    let snapshot
+    do {
+      await new Promise((resolve) => setTimeout(resolve, 25))
+      snapshot = flow.snapshot()
+    } while (
+      ['loading', 'identifying'].includes(snapshot.phase) &&
+      performance.now() - start < 5600
+    )
+    watch.disconnect()
+    const statuses = await fetch('/stats/' + suffix, { cache: 'no-store' }).then((r) => r.json())
+    tell({ state, snapshot, statuses, elapsed: Math.round(performance.now() - start) })
+    flow.close()
+  } catch (error) {
+    tell({ message: String(error) })
+  }
+</script>

@@ -30,7 +30,8 @@ test('load shares one pending attempt and allows an explicit retry after failure
 test('each load reads the script URL again, so a retry can use a fresh URL', async () => {
   const w = window as Window & {USERFLOWJS_ENV_VARS?: Record<string, string>}
   const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
-  const added = () => document.head.querySelector('script[src*="cdn.example.com"]')!
+  const added = () =>
+    document.head.querySelector('script[src*="cdn.example.com"]')!
   // A fresh loader instance: the previous test left the shared one loaded.
   delete (w as {userflow?: unknown}).userflow
   jest.resetModules()
@@ -42,13 +43,18 @@ test('each load reads the script URL again, so a retry can use a fresh URL', asy
     }
     const first = sdk.load()
     const failure = expect(first).rejects.toThrow('Could not load Userflow.js')
-    expect(added().getAttribute('src')).toBe('https://cdn.example.com/userflow.js')
+    expect(added().getAttribute('src')).toBe(
+      'https://cdn.example.com/userflow.js'
+    )
     added().dispatchEvent(new Event('error'))
     await failure
 
-    w.USERFLOWJS_ENV_VARS.USERFLOWJS_LEGACY_URL = 'https://cdn.example.com/userflow.js?retry=1'
+    w.USERFLOWJS_ENV_VARS.USERFLOWJS_LEGACY_URL =
+      'https://cdn.example.com/userflow.js?retry=1'
     const retry = sdk.load()
-    expect(added().getAttribute('src')).toBe('https://cdn.example.com/userflow.js?retry=1')
+    expect(added().getAttribute('src')).toBe(
+      'https://cdn.example.com/userflow.js?retry=1'
+    )
     added().dispatchEvent(new Event('load'))
     await retry
   } finally {

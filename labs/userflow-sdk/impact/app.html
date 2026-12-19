@@ -72,9 +72,11 @@
   let requests = 0
   new MutationObserver((changes) => {
     for (const c of changes) for (const tag of c.addedNodes) {
-      if (tag.tagName !== 'SCRIPT' || tag.src !== asset) continue
+      if (tag.tagName !== 'SCRIPT' || !tag.src.startsWith(asset)) continue
       requests++
-      demoLog(requests === 1 ? 'Requesting SDK script' : 'Retry: requesting SDK script again', 'info')
+      const retry = new URL(tag.src).searchParams.get('retry')
+      demoLog(requests === 1 ? 'Requesting SDK script'
+        : 'Retry: requesting SDK script again' + (retry ? ' (?retry=' + retry + ')' : ' (same URL)'), 'info')
       tag.addEventListener('error', () => {
         if (side === 'before') {
           demoLog('Loader gave up. No retry until the app makes another SDK call', 'bad')

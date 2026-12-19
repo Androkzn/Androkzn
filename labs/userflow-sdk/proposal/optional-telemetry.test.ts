@@ -217,12 +217,12 @@ test('a stalled dispatch stops local tracking without replay or premature reset'
 })
 
 type ScriptHost = {USERFLOWJS_ENV_VARS?: Record<string, unknown>}
-// Read through a function so TypeScript does not narrow the global after delete.
-const envVar = (key: string) => (window as ScriptHost).USERFLOWJS_ENV_VARS?.[key]
+const browser = globalThis as {window?: ScriptHost}
+const envVar = (key: string) => browser.window?.USERFLOWJS_ENV_VARS?.[key]
 
 test('each retry requests the SDK script from its own URL', async () => {
-  const host = window as ScriptHost
-  delete host.USERFLOWJS_ENV_VARS
+  // This suite runs in Node. Stand in for the browser global the adapter writes to.
+  browser.window = {}
   const {sdk, identify, start} = fixture()
   const seen: unknown[] = []
   sdk.load.mockImplementation(async () => {
@@ -247,7 +247,7 @@ test('each retry requests the SDK script from its own URL', async () => {
   expect(identify).toHaveBeenCalledTimes(1)
   expect(page.snapshot().phase).toBe('ready')
   page.close()
-  delete host.USERFLOWJS_ENV_VARS
+  delete browser.window
 })
 
 test('retry URLs keep host-configured script URLs and their query', () => {

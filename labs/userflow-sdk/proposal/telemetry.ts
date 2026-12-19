@@ -40,7 +40,7 @@ const policy = {
 } as const
 
 // WebKit remembers a failed module script for the page lifetime: loading the same URL again
-// fails at once, without a request. Safari 14+ and iOS browsers get the module build, so give
+// fails at once, without a request. Safari 14+ and Chrome on iOS 100+ get the module build, so give
 // each retry its own URL. The loader reads these variables on every load() call.
 const scriptUrls = {
   USERFLOWJS_ES2020_URL: 'https://js.userflow.com/es2020/userflow.js',

@@ -1,6 +1,6 @@
 # Can guidance arrive before the user moves on?
 
-[**Run the live experiment**](https://guide-timing-lab.androkzn.chatgpt.site) · [Review the proposed change](https://github.com/Androkzn/Androkzn/pull/1) · [One-page summary](Userflow-Guide-Timing.pdf)
+[**Run the live experiment**](https://androkzn.github.io/Androkzn/) · [**See the user impact**](https://androkzn.github.io/Androkzn/impact/) · [Review the proposed change](https://github.com/Androkzn/Androkzn/pull/1) · [One-page summary](Userflow-Guide-Timing.pdf)
 
 Imagine opening the **Invite a teammate** screen just as the onboarding script fails to load. If the guide becomes available after you leave, a successful retry still missed its chance to help.
 
@@ -39,11 +39,14 @@ Stress input of 1,000 calls over 10 seconds. Each script insertion fails after 1
 | Does a second script tag actually cause another HTTP request? | [Local browser test](browser-check). In Chrome 156 on Linux, a 503 followed by a 200 at the same URL resulted in two requests and one identification. A permanent 503 stopped at three requests. Both module and classic scripts passed in two fresh runs. The server and hosted runtime stand-in were local. |
 | Can events expire while a batch is being sent? | [Regression test](proposal/optional-telemetry.test.ts). The first submission starts at 1,999 ms and takes 5 ms of synchronous work. The next two events expire without reaching the SDK. |
 | What if a callback arrives after logout? | [Integration notes](proposal/README.md). Closing prevents further dispatch from this instance. An outstanding SDK operation can still update shared identity. The example requires a fresh page when switching accounts. |
-| How much code reaches existing users? | The [draft PR](https://github.com/Androkzn/Androkzn/pull/1/files) adds a host example and tests. The three SDK JavaScript bundles were byte-identical in a local before/after build. [CI passed](https://github.com/Androkzn/Androkzn/actions/runs/50433086927) with 24 Jest tests, strict TypeScript checks and the build. |
+| Does a retry reach the network in Safari? | [Module retry check](browser-check/module-retry.mjs). Not with the same URL. In Safari on iOS 27.2 a module script that failed with 503 stayed failed: three attempts, one request. Chrome 159 requested it again. A fresh URL per retry (`?retry=1`) recovered in both. The loader serves the module build to Safari 14+ and Chrome on iOS 100+, so the adapter now gives each retry its own URL. |
+| What does the user see? | [Before/after demo](impact). Two phones, the same 503. The shipped loader shows nothing after 3 s. The recovery layer retries on `?retry=1` and the stand-in guide appears at about 0.9 s, in Chrome and in Safari on the iOS simulator. |
+| How much code reaches existing users? | The [draft PR](https://github.com/Androkzn/Androkzn/pull/1/files) adds a host example and tests. The three SDK JavaScript bundles were byte-identical in a local before/after build. CI runs 27 Jest tests, strict TypeScript checks and the build on every PR update. |
 
 ## Try it
 
-- [Open the demo](https://guide-timing-lab.androkzn.chatgpt.site). The browser reruns the model automatically. Keep the outage at 750 ms and switch **Time on screen** from 2.0 s to 1.1 s. The result reverses. **Verify again** reruns the same inputs and compares the result with the last run and the saved reference. Expand **How does the public loader handle a failure?** to see a separate browser test of the loader.
+- [Open the demo](https://androkzn.github.io/Androkzn/). The browser reruns the model automatically. Keep the outage at 750 ms and switch **Time on screen** from 2.0 s to 1.1 s. The result reverses. **Verify again** reruns the same inputs and compares the result with the last run and the saved reference. Expand **How does the public loader handle a failure?** to see a separate browser test of the loader.
+- [Open the user-impact demo](https://androkzn.github.io/Androkzn/impact/) on a phone or desktop. Both phones get the same failed script request. **Replay** reruns it. To run it locally, serve this directory over `http://127.0.0.1:8080` and open `/impact/`. Safari blocks some ports, such as 4190.
 - [Download the standalone HTML](https://github.com/Androkzn/Androkzn/raw/refs/heads/main/labs/userflow-sdk/Userflow-Startup-Lab.html) and open it locally in a modern browser. Select **Recovery**, **Queue pressure** or **Retry waves**. No account or external requests are required.
 - [Download the reproducible study](https://github.com/Androkzn/Androkzn/raw/refs/heads/main/labs/userflow-sdk/Userflow-Startup-Study.zip) or run the following in this directory with Node 24. No dependency installation is required.
 

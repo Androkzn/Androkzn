@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Browser check · same-URL module retry</title>
+<script type="module">
+  // Does this browser send a new request when a module script that failed is loaded again?
+  // The service worker answers 503 to the first request per run and 200 afterwards, and reports
+  // every request it receives. A retry that never reaches it never reached the network.
+  const run = new URLSearchParams(location.search).get('run') || String(Date.now())
+  const tell = (msg) => parent.postMessage({check: true, run, ...msg}, location.origin)
+  const seen = []
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data?.source === 'cdn' && e.data.url) seen.push(e.data.url)
+  })
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms))
+  const attempt = (url) => new Promise((done) => {
+    const tag = document.createElement('script')
+    tag.type = 'module'
+    tag.src = url
+    tag.onload = () => done('loaded')
+    tag.onerror = () => { tag.remove(); done('failed') }
+    document.head.appendChild(tag)
+  })
+  async function series(label, urls) {
+    for (const [i, url] of urls.entries()) {
+      const before = seen.length
+      const outcome = await attempt(url)
+      await pause(120) // let the worker's report arrive
+      const reached = seen.slice(before).includes(url)
+      tell({type: 'row', label, attempt: i + 1, url: url.slice(url.indexOf('probe.js')), outcome, reached})
+      if (outcome === 'loaded') return true
+      await pause(150)
+    }
+    return false
+  }
+  const base = new URL('cdn/probe.js', location.href).href
+  const same = base + '?run=' + run + '-same'
+  const fresh = base + '?run=' + run + '-fresh'
+  const sameOk = await series('Same URL', [same, same, same])
+  const freshOk = await series('New URL', [fresh, fresh + '&retry=1', fresh + '&retry=2'])
+  tell({type: 'done', sameOk, freshOk})
+</script>
